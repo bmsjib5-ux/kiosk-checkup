@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <title>Kiosk ตรวจสุขภาพตามสิทธิ์</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="kiosk">
+    <header class="topbar">
+      <div>
+        <div class="hosp" id="hosp"></div>
+        <div class="title">ตรวจสุขภาพตามสิทธิ์</div>
+      </div>
+      <div class="clock" id="clock"></div>
+    </header>
+    <ol class="steps" id="steps" aria-label="ขั้นตอน">
+      <li>1 เสียบบัตร</li><li>2 เลือกรายการ</li><li>3 เลือกวันนัด</li><li>4 ยืนยัน</li>
+    </ol>
+    <main id="app" class="content"></main>
+    <footer id="footer" class="footer"></footer>
+  </div>
+  <div id="slip" class="slip-print" aria-hidden="true"></div>
+  <script src="api.js"></script>
+  <script src="card-reader.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

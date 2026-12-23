@@ -1,0 +1,2 @@
+# keep files byte for byte (Windows .bat needs CRLF)
+* -text

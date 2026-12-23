@@ -1,0 +1,2695 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Kiosk-CheckUP REST API",
+    "version": "1.10.0",
+    "description": "API สำหรับโปรแกรมตู้ตรวจสุขภาพตามสิทธิ์ภายนอก (แอปของผู้ขายตู้ ฯลฯ)\n\n- ทุกคำขอ (ยกเว้น openapi.json) ต้องส่ง header `X-API-Key`\n- คำตอบสำเร็จ `{\"ok\": true, \"data\": ...}` ผิดพลาด `{\"ok\": false, \"error\": {\"code\", \"message\"}}` โดย `message` เป็นภาษาไทยที่แสดงบนจอตู้ได้ทันที\n- ไม่มี session: คำขอจองส่งเลขบัตรมาด้วยทุกครั้ง ระบบคำนวณสิทธิ์ใหม่ทุกครั้ง\n- เลขบัตรประชาชนส่งใน body เท่านั้น ห้ามใส่ใน URL\n- ผลไม่มีเลขบัตรและวันเกิด ชื่อผู้ป่วยถูกปิดบางส่วน (นามสกุล 2 ตัวแรก + ***)\n- ทุกคำขอ lookup / bookings และทุกครั้งที่ key ไม่ผ่าน ถูกบันทึก (เครื่อง, IP, เวลา, HN, ผล) ถ้าบันทึกไม่ได้ระบบไม่ตอบข้อมูลผู้ป่วย (503 AUDIT_LOG)\n- ตั้งแต่ v1.7.0 ตู้ที่มีระบบจองและตรวจสิทธิ์ของตัวเองส่งนัดพร้อมรายการได้ครั้งเดียวด้วย `POST /appointments` (ไม่ผ่านใบนัดของระบบนี้ ระบบไม่ตรวจสิทธิ์และไม่ตัดที่ว่าง) ยกเลิกด้วย `DELETE /appointments/{oapp_id}`"
+  },
+  "servers": [
+    {
+      "url": "/api/v1"
+    }
+  ],
+  "security": [
+    {
+      "ApiKey": []
+    }
+  ],
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "ทดสอบการเชื่อมต่อและ API key",
+        "responses": {
+          "200": {
+            "description": "เชื่อมต่อได้",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Ok"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Health"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDisabled"
+          }
+        }
+      }
+    },
+    "/config": {
+      "get": {
+        "summary": "ค่าตั้งของตู้: ชื่อ รพ. ช่วงวันที่จองได้ รายการเสริม",
+        "responses": {
+          "200": {
+            "description": "ค่าตั้ง",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Ok"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Config"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDisabled"
+          }
+        }
+      }
+    },
+    "/patients/lookup": {
+      "post": {
+        "summary": "เช็กสิทธิ์จากเลขบัตรประชาชน",
+        "description": "คืนข้อมูลผู้ป่วย (ปิดบังชื่อ) รายการตรวจฟรีวันนี้ รายการที่ยังไม่ถึงรอบ และนัดที่มีอยู่แล้ว (ถ้ามี `existing` ให้แสดงใบนัดเดิม จองใหม่จะได้ ALREADY_BOOKED)",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "cid"
+                ],
+                "properties": {
+                  "cid": {
+                    "type": "string",
+                    "pattern": "^[0-9]{13}$",
+                    "example": "1100000000016"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ผลสิทธิ์",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Ok"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Lookup"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CID_INVALID เลขบัตรผิด checksum / BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "PATIENT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "DUPLICATE_HN เลขบัตรนี้มีหลาย HN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "BIRTHDAY_MISSING ไม่มีวันเกิดในระบบ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "502": {
+            "description": "HOSXP_QUERY อ่านฐาน HOSxP ไม่สำเร็จ / DIRECT_CONNECT ต่อฐาน HOSxP ตรงไม่ได้ (เมื่อตั้ง hosxp_read = 'direct')",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "AUDIT_LOG บันทึกการใช้งานไม่ได้ ระบบไม่ตอบข้อมูล / API_DISABLED ยังไม่ได้เปิด REST API",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/slots": {
+      "get": {
+        "summary": "Slot นัดทั้งเดือน",
+        "description": "วันที่อยู่นอกช่วงจองได้ (booking_from ถึง booking_to) หรือปิดรับ จะได้ `closed: true` และ `left: 0`",
+        "parameters": [
+          {
+            "name": "month",
+            "in": "query",
+            "required": false,
+            "description": "YYYY-MM ไม่ส่ง = เดือนนี้",
+            "schema": {
+              "type": "string",
+              "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$",
+              "example": "2027-01"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Slot",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Ok"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "type": "array",
+                          "items": {
+                            "$ref": "#/components/schemas/Slot"
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDisabled"
+          }
+        }
+      }
+    },
+    "/bookings": {
+      "post": {
+        "summary": "จองนัด",
+        "description": "กันจองเกินใน transaction เดียว รายการฟรีต้องฟรีทั้งวันนี้และ ณ วันนัด (อายุคิด ณ วันรับบริการ) ได้ใบนัดกลับไปพิมพ์",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BookingRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "จองสำเร็จ ได้ข้อมูลใบนัด",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Ok"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/Slip"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CID_INVALID / BAD_DATE / NO_ITEMS / BAD_REQUEST",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "PATIENT_NOT_FOUND",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ITEM_NOT_ELIGIBLE (error.items = ชื่อรายการ) / ALREADY_BOOKED / SLOT_FULL / BUSY / DUPLICATE_HN",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "BIRTHDAY_MISSING",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "502": {
+            "description": "HOSXP_QUERY อ่านฐาน HOSxP ไม่สำเร็จ / DIRECT_CONNECT ต่อฐาน HOSxP ตรงไม่ได้ (เมื่อตั้ง hosxp_read = 'direct')",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "AUDIT_LOG บันทึกการใช้งานไม่ได้ ระบบไม่ตอบข้อมูล / API_DISABLED ยังไม่ได้เปิด REST API",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/bookings/{booking_id}/hosxp": {
+      "post": {
+        "summary": "ส่งใบนัดเข้า HOSxP",
+        "description": "ส่งใบนัดที่จองแล้ว (POST /bookings) เข้า HOSxP ใบละครั้ง: เขียน oapp, ckup_pre_visit, ckup_pre_lab_head, ckup_pre_lab_order และ ckup_pre_lab_order_service ใน transaction เดียว ตู้ส่งแค่เลขใบนัดกับเลขบัตรของเจ้าของใบนัด รายการ ราคา และรหัส Lab ระบบสร้างจาก Package ของ HOSxP (ckup_prog_detail ที่ผูกกับกฎ) ใบสั่ง Lab แยกใบตามจุดบริการ (form_name = CHECKUP-<ชื่อจุดบริการ>) · X-Ray และรายการเสริมไม่อยู่ในใบ Lab (แจ้งใน skipped) · ตอนนี้เขียนได้เฉพาะฐานทดสอบใน hosxp_direct.write_test_databases",
+        "parameters": [
+          {
+            "name": "booking_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "booking_id จากใบนัด"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HosxpSendRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "เขียนเข้า HOSxP แล้ว",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Ok"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/HosxpSendResult"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CID_INVALID / BAD_REQUEST / DIRECT_NOT_CONFIGURED ยังไม่ได้ตั้ง hosxp_direct",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "WRITE_NOT_ALLOWED ฐาน HOSxP ที่ต่ออยู่ไม่อยู่ในรายชื่อฐานทดสอบ / FORBIDDEN API key นี้ใช้จาก IP นี้ไม่ได้",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PATIENT_NOT_FOUND / BOOKING_NOT_FOUND (ไม่มีใบนัดนี้ หรือไม่ใช่ของเจ้าของเลขบัตร)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ALREADY_SENT (error.oapp_id, error.ckup_pre_visit_id) / BOOKING_NOT_ACTIVE / BUSY / PACKAGE_MISMATCH (error.items: รายการที่ Package ไม่ตรงกับ HOSxP ฐานที่เขียน)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NOTHING_TO_SEND (error.skipped) / NO_VISIT / NO_TABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "WRITE_FAILED เขียน HOSxP ไม่สำเร็จ ไม่มีแถวค้าง (rollback) / DIRECT_CONFIG ถอดรหัสค่า hosxp_direct ไม่ได้ / SERVER_ERROR ระบบขัดข้อง / CONFIG api/config.php ไม่มีหรือตั้งไม่ครบ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "DIRECT_CONNECT ต่อฐาน HOSxP ตรงไม่ได้ / HOSXP_QUERY อ่านฐานตรงไม่สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "VISIT_CONFIG ค่าตั้ง hosxp_visit ยังไม่ครบ / AUDIT_LOG / API_DISABLED ยังไม่ได้เปิด REST API",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/appointments": {
+      "post": {
+        "summary": "ส่งนัดพร้อมรายการเข้า HOSxP (ไม่ผ่านใบนัด)",
+        "description": "สำหรับตู้ภายนอกที่จองและตรวจสิทธิ์เอง: ส่งเลขบัตร วัน เวลา และรหัสรายการใน Package ของ HOSxP (`ckup_prog_detail_id` = `items[].detail_id` ของ GET /nhso/packages) ครั้งเดียว ระบบเขียน oapp, ckup_pre_visit, ckup_pre_lab_head, ckup_pre_lab_order และ ckup_pre_lab_order_service ชุดเดียวกับ POST /bookings/{booking_id}/hosxp ใน transaction เดียว\n\n- **ระบบไม่ตรวจสิทธิ์ และไม่ตัดที่ว่างของช่วงเวลา** ตู้ภายนอกรับผิดชอบเอง\n- ราคาและ icode อ่านจาก Package ของ HOSxP ไม่รับจากตู้ · รหัสซ้ำใน items นับเป็นรายการเดียว และ Lab เดียวกันจากหลาย Package สั่งครั้งเดียว (ตัวที่ซ้ำอยู่ใน skipped)\n- ตรวจว่า: มีผู้ป่วยและมี visit เดิม, วันไม่ใช่อดีต, ทุกรหัสอยู่ใน Package ที่เปิดใช้ของฐานที่เขียน (ไม่ผ่านแม้รหัสเดียว = ไม่เขียนเลย), ผู้ป่วยไม่มีนัดจากทางนี้ในวันเดียวกัน\n- `ref` เดิมของเครื่องเดิมที่ยังไม่ยกเลิก ของผู้ป่วยและวันเดียวกัน ตอบ 409 ALREADY_SENT พร้อมเลขเดิม (ส่งซ้ำได้อย่างปลอดภัยเมื่อเน็ตหลุด) · ref เดิมแต่คนละผู้ป่วยหรือคนละวัน ตอบ 409 REF_CONFLICT\n- X-Ray ยังไม่อยู่ในใบ Lab (แจ้งใน skipped) · ไม่มีรายการ Lab เลยตอบ 422 NOTHING_TO_SEND\n- ตอนนี้เขียนได้เฉพาะฐานทดสอบใน hosxp_direct.write_test_databases",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointmentRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "เขียนเข้า HOSxP แล้ว",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Ok"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/AppointmentResult"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CID_INVALID / BAD_DATE (วันอดีต เวลาไม่ใช่ HH:MM หรือ time_to ไม่หลัง time_from) / BAD_REQUEST (items ว่างหรือไม่ใช่ตัวเลข, ref ผิดรูปแบบ)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "WRITE_NOT_ALLOWED ฐาน HOSxP ที่ต่ออยู่ไม่อยู่ในรายชื่อฐานทดสอบ / FORBIDDEN API key นี้ใช้จาก IP นี้ไม่ได้",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PATIENT_NOT_FOUND ไม่พบผู้ป่วยตามเลขบัตร",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "ALREADY_SENT (error.oapp_id, error.ckup_pre_visit_id) ref นี้ส่งแล้ว ผู้ป่วยและวันตรงกัน / REF_CONFLICT ref นี้ถูกใช้กับนัดอื่น / DUPLICATE_APPOINTMENT (error.oapp_id) มีนัดวันเดียวกันจากทางนี้แล้ว / BUSY",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "ITEM_NOT_IN_PACKAGE (error.items: รหัสที่ไม่อยู่ใน Package ที่เปิดใช้) / NOTHING_TO_SEND (error.skipped) / NO_VISIT / NO_TABLE",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "WRITE_FAILED เขียน HOSxP ไม่สำเร็จ ไม่มีแถวค้าง (rollback) / DIRECT_CONFIG ถอดรหัสค่า hosxp_direct ไม่ได้ / SERVER_ERROR ระบบขัดข้อง / CONFIG api/config.php ไม่มีหรือตั้งไม่ครบ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "DIRECT_CONNECT ต่อฐาน HOSxP ตรงไม่ได้ / HOSXP_QUERY อ่านฐานตรงไม่สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "SCHEMA_OUTDATED ฐานระบบตู้ยังไม่ได้รัน migration 015 (ไม่เขียน HOSxP) / VISIT_CONFIG ค่าตั้ง hosxp_visit ยังไม่ครบ / AUDIT_LOG / API_DISABLED ยังไม่ได้เปิด REST API",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/appointments/{oapp_id}": {
+      "delete": {
+        "summary": "ยกเลิกนัดที่ส่งด้วย POST /appointments",
+        "description": "ลบ oapp, ckup_pre_visit และใบ Lab ล่วงหน้าที่เครื่องนี้ส่ง ด้วยเลขที่ระบบจดไว้เท่านั้น ส่งเลขบัตรของเจ้าของนัดใน body\n\n- ยกเลิกได้เฉพาะนัดที่ API key เดียวกันส่งทาง POST /appointments (นัดจากใบนัดของระบบนี้ หรือที่คีย์ใน HOSxP ตอบ 404)\n- HOSxP เริ่มตรวจ ลงทะเบียน หรือเปิด visit แล้ว ตอบ 409 VISIT_STARTED ไม่ลบอะไร",
+        "parameters": [
+          {
+            "name": "oapp_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer"
+            },
+            "description": "oapp_id จากคำตอบของ POST /appointments"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HosxpSendRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ยกเลิกแล้ว",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Ok"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/AppointmentCancelResult"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "CID_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "FORBIDDEN API key นี้ใช้จาก IP นี้ไม่ได้",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PATIENT_NOT_FOUND / APPOINTMENT_NOT_FOUND ไม่ใช่นัดที่เครื่องนี้ส่งให้ผู้ป่วยรายนี้ในฐานที่ต่ออยู่ หรือยกเลิกไปแล้ว",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "VISIT_STARTED HOSxP เริ่มตรวจหรือลงทะเบียนนัดนี้แล้ว / DELETE_MISMATCH จำนวนแถวไม่ตรงกับที่จดไว้ ไม่ลบอะไร",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "WRITE_FAILED เขียน HOSxP ไม่สำเร็จ ไม่มีแถวค้าง (rollback) / DIRECT_CONFIG ถอดรหัสค่า hosxp_direct ไม่ได้ / SERVER_ERROR ระบบขัดข้อง / CONFIG api/config.php ไม่มีหรือตั้งไม่ครบ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "DIRECT_CONNECT ต่อฐาน HOSxP ตรงไม่ได้ / HOSXP_QUERY อ่านฐานตรงไม่สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "VISIT_CONFIG ค่าตั้ง hosxp_visit ยังไม่ครบ / AUDIT_LOG / API_DISABLED ยังไม่ได้เปิด REST API",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/appointments/confirm": {
+      "post": {
+        "summary": "ยืนยันนัดตรวจสุขภาพ (+ เปิด visit ทันทีสำหรับนัดวันนี้)",
+        "description": "ยืนยันนัดตรวจสุขภาพของเจ้าของเลขบัตร (เขียนช่องยืนยันของ oapp แบบเดียวกับปุ่มยืนยันนัดในหน้าเจ้าหน้าที่) ตั้งแต่ v1.8.0\n\n- ยืนยันได้ทุกนัดตรวจสุขภาพของผู้ป่วยรายนี้ ไม่จำกัดเฉพาะนัดที่ key นี้ส่ง\n- `date` ไม่ส่ง = วันนี้ · วันเดียวกันมีหลายนัดต้องส่ง `oapp_id` (409 MULTIPLE)\n- `open_visit: true` = เปิด visit + ใบ Lab ทันทีไม่รอถึงเวลานัด เฉพาะนัดวันนี้ที่ส่งเข้า HOSxP จากระบบตู้ ไม่ได้เปิดบอกเหตุผลใน `visit.skipped` (การยืนยันยังสำเร็จ)\n- ยืนยันไว้แล้วตอบ 200 พร้อม `skipped[].reason = ALREADY` (ยิงซ้ำได้)\n- เขียนได้เฉพาะฐานใน hosxp_direct.write_test_databases",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppointmentConfirmRequest"
+              },
+              "example": {
+                "cid": "1100000000016",
+                "date": "2026-12-28",
+                "oapp_id": 5120002,
+                "open_visit": true
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "ยืนยันแล้ว (หรือยืนยันไว้แล้ว = ALREADY ใน skipped) พร้อมผลเปิด visit เมื่อขอ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Ok"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/AppointmentConfirmResult"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "BAD_REQUEST oapp_id/open_visit ผิดรูปแบบ / BAD_DATE / CID_INVALID",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "description": "FORBIDDEN API key นี้มาจาก IP ที่ไม่อนุญาต / WRITE_NOT_ALLOWED ฐานที่ต่ออยู่ไม่อยู่ในรายชื่อฐานทดสอบ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "PATIENT_NOT_FOUND / NOT_FOUND ไม่พบนัดตรวจสุขภาพของผู้ป่วยวันนั้น (หรือ oapp_id ไม่ใช่ของผู้ป่วยรายนี้)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MULTIPLE ผู้ป่วยมีหลายนัดตรวจสุขภาพวันเดียวกัน ต้องส่ง oapp_id (error.oapp_ids = รายการที่เลือกได้)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "NO_CONFIRM_FIELDS ตาราง oapp ของฐานนี้ไม่มีช่องยืนยันนัด / DIRECT_NOT_CONFIGURED ยังไม่ได้ตั้งค่าฐานตรง",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "WRITE_FAILED เขียน HOSxP ไม่สำเร็จ ไม่มีแถวค้าง (rollback) / DIRECT_CONFIG ถอดรหัสค่า hosxp_direct ไม่ได้ / SERVER_ERROR ระบบขัดข้อง / CONFIG api/config.php ไม่มีหรือตั้งไม่ครบ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "DIRECT_CONNECT ต่อฐาน HOSxP ตรงไม่ได้ / HOSXP_QUERY อ่านฐานตรงไม่สำเร็จ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "VISIT_CONFIG ค่าตั้ง hosxp_visit ยังไม่ครบ / AUDIT_LOG / API_DISABLED ยังไม่ได้เปิด REST API",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/openapi.json": {
+      "get": {
+        "summary": "เอกสาร API แบบ OpenAPI (ไม่ต้องมี key)",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "OpenAPI 3"
+          }
+        }
+      }
+    },
+    "/nhso/classes": {
+      "get": {
+        "summary": "กลุ่มสิทธิ์ สปสช. ที่มีในระบบ",
+        "tags": [
+          "NHSO"
+        ],
+        "description": "กลุ่มสิทธิ์ที่เปิดใช้ในตาราง checkup_nhso_class (เติมจากการนำเข้า + เจ้าหน้าที่เพิ่มเอง) รวมกลุ่มที่ยังไม่มีรหัสบริการ (count = 0)",
+        "responses": {
+          "200": {
+            "description": "กลุ่มสิทธิ์",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Ok"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "type": "object",
+                          "properties": {
+                            "classes": {
+                              "type": "array",
+                              "items": {
+                                "$ref": "#/components/schemas/NhsoClass"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDisabled"
+          }
+        }
+      }
+    },
+    "/nhso/services": {
+      "get": {
+        "summary": "รหัสบริการ สปสช. ทั้งหมดในกลุ่มสิทธิ์",
+        "tags": [
+          "NHSO"
+        ],
+        "description": "ตู้ส่ง class_id มา ได้รหัสบริการทุกตัวในกลุ่ม พร้อมรายการ Lab / Lab Group / X-Ray ของ HOSxP ที่จับคู่ไว้ · ไม่มีข้อมูลผู้ป่วย ไม่บันทึก audit log",
+        "parameters": [
+          {
+            "name": "class_id",
+            "in": "query",
+            "required": true,
+            "description": "กลุ่มสิทธิ์ (class_id ของ สปสช.) หลายกลุ่มคั่นด้วย , ได้ไม่เกิน 20",
+            "schema": {
+              "type": "string",
+              "example": "SSS,AC"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "รหัสบริการ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Ok"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/NhsoServiceList"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "CLASS_NOT_FOUND: ไม่มีกลุ่มนี้ (error.missing = กลุ่มที่ไม่พบ, error.classes = กลุ่มที่มี)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDisabled"
+          }
+        }
+      },
+      "post": {
+        "summary": "รหัสบริการ สปสช. ทั้งหมดในกลุ่มสิทธิ์ (ส่งใน body)",
+        "tags": [
+          "NHSO"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "class_id"
+                ],
+                "properties": {
+                  "class_id": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "example": "SSS"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "example": [
+                          "SSS",
+                          "AC"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "รหัสบริการ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Ok"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/NhsoServiceList"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDisabled"
+          }
+        }
+      }
+    },
+    "/nhso/packages": {
+      "get": {
+        "summary": "Package ของ HOSxP และรายการที่อยู่ในกลุ่มสิทธิ์",
+        "tags": [
+          "NHSO"
+        ],
+        "description": "ตู้ส่ง class_id มา (เช่น AC) ได้ Package ที่เปิดใช้ใน HOSxP (ckup_prog) ที่มีรายการ (ckup_prog_detail) ของกลุ่มนั้น แต่ละ Package แสดงเฉพาะรายการที่อยู่ในกลุ่ม · รายการตรงกลุ่มเมื่อ (via) map = จับคู่กับรหัสบริการของกลุ่มในแท็บ Map รหัส สปสช. (เทียบระดับ lab: Lab Group ตรงด้วย lab ข้างใน, X-Ray เทียบรหัส) · rule = เงื่อนไขของรายการตั้งกลุ่มสิทธิ์ สปสช. นี้ · package_rule = เงื่อนไขของทั้ง Package ตั้งกลุ่มนี้ (เฉพาะที่ยังใช้วันนี้) · เป็นข้อมูลอ้างอิงของ Package ไม่ใช่สิทธิ์รายบุคคล (เช็กสิทธิ์ผู้ป่วยใช้ /patients/lookup) · ไม่มีข้อมูลผู้ป่วย ไม่บันทึก audit log",
+        "parameters": [
+          {
+            "name": "class_id",
+            "in": "query",
+            "required": true,
+            "description": "กลุ่มสิทธิ์ (class_id ของ สปสช.) หลายกลุ่มคั่นด้วย , ได้ไม่เกิน 20",
+            "schema": {
+              "type": "string",
+              "example": "AC"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Package และรายการ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Ok"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/NhsoPackageList"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "description": "CLASS_NOT_FOUND: ไม่มีกลุ่มนี้ (error.missing = กลุ่มที่ไม่พบ, error.classes = กลุ่มที่มี)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "502": {
+            "description": "HOSXP_QUERY อ่าน Package จาก HOSxP ไม่ได้ ให้ลองใหม่ / ติดต่อเจ้าหน้าที่",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDisabled"
+          }
+        }
+      },
+      "post": {
+        "summary": "Package ของ HOSxP และรายการที่อยู่ในกลุ่มสิทธิ์ (ส่งใน body)",
+        "tags": [
+          "NHSO"
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "class_id"
+                ],
+                "properties": {
+                  "class_id": {
+                    "oneOf": [
+                      {
+                        "type": "string",
+                        "example": "AC"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        },
+                        "example": [
+                          "AC",
+                          "SSS"
+                        ]
+                      }
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Package และรายการ",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Ok"
+                    },
+                    {
+                      "properties": {
+                        "data": {
+                          "$ref": "#/components/schemas/NhsoPackageList"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/Error"
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/Forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/Error"
+          },
+          "500": {
+            "$ref": "#/components/responses/ServerError"
+          },
+          "502": {
+            "description": "HOSXP_QUERY อ่าน Package จาก HOSxP ไม่ได้ ให้ลองใหม่ / ติดต่อเจ้าหน้าที่",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "$ref": "#/components/responses/ApiDisabled"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "ApiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "X-API-Key"
+      }
+    },
+    "responses": {
+      "Error": {
+        "description": "ข้อผิดพลาด",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Unauthorized": {
+        "description": "UNAUTHORIZED ไม่มี API key หรือ key ไม่ถูกต้อง",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "Forbidden": {
+        "description": "FORBIDDEN API key นี้ใช้จาก IP นี้ไม่ได้",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "ApiDisabled": {
+        "description": "API_DISABLED ยังไม่ได้เปิด REST API (rest_api.clients ว่าง)",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      },
+      "ServerError": {
+        "description": "SERVER_ERROR ระบบขัดข้อง / CONFIG api/config.php ไม่มีหรือตั้งไม่ครบ",
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Ok": {
+        "type": "object",
+        "required": [
+          "ok",
+          "data"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              true
+            ]
+          },
+          "data": {}
+        }
+      },
+      "Error": {
+        "type": "object",
+        "required": [
+          "ok",
+          "error"
+        ],
+        "properties": {
+          "ok": {
+            "type": "boolean",
+            "enum": [
+              false
+            ]
+          },
+          "error": {
+            "type": "object",
+            "required": [
+              "code",
+              "message"
+            ],
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "SLOT_FULL",
+                "description": "UNAUTHORIZED, FORBIDDEN, API_DISABLED, BAD_REQUEST, CID_INVALID, PATIENT_NOT_FOUND, DUPLICATE_HN, BIRTHDAY_MISSING, BAD_DATE, NO_ITEMS, ITEM_NOT_ELIGIBLE, ALREADY_BOOKED, SLOT_FULL, BUSY, AUDIT_LOG, NOT_FOUND, SERVER_ERROR"
+              },
+              "message": {
+                "type": "string",
+                "example": "ช่วงเวลานี้เต็มหรือปิดรับแล้ว กรุณาเลือกช่วงเวลาอื่น"
+              },
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "เฉพาะ ITEM_NOT_ELIGIBLE"
+              }
+            }
+          }
+        }
+      },
+      "Health": {
+        "type": "object",
+        "properties": {
+          "status": {
+            "type": "string",
+            "example": "ok"
+          },
+          "version": {
+            "type": "string",
+            "example": "1.1.0"
+          },
+          "client": {
+            "type": "string",
+            "description": "ชื่อเครื่องของ API key",
+            "example": "kiosk-opd-1"
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          }
+        }
+      },
+      "Extra": {
+        "type": "object",
+        "properties": {
+          "item_code": {
+            "type": "string",
+            "example": "HBA1C"
+          },
+          "item_name": {
+            "type": "string"
+          },
+          "price": {
+            "type": "number",
+            "example": 150
+          }
+        }
+      },
+      "Config": {
+        "type": "object",
+        "properties": {
+          "hospital_name": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "today": {
+            "type": "string",
+            "format": "date"
+          },
+          "booking_from": {
+            "type": "string",
+            "format": "date",
+            "description": "วันแรกที่จองได้ (พรุ่งนี้)"
+          },
+          "booking_to": {
+            "type": "string",
+            "format": "date",
+            "description": "วันสุดท้ายที่จองได้"
+          },
+          "booking_months": {
+            "type": "integer"
+          },
+          "extras": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Extra"
+            }
+          }
+        }
+      },
+      "Patient": {
+        "type": "object",
+        "properties": {
+          "hn": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string",
+            "description": "ปิดบังนามสกุล",
+            "example": "นายสมชาย ใจ***"
+          },
+          "sex": {
+            "type": "string",
+            "description": "1 ชาย 2 หญิง"
+          },
+          "age": {
+            "type": "integer",
+            "description": "อายุ ณ วันนี้"
+          },
+          "right_group": {
+            "type": "string",
+            "example": "UC"
+          },
+          "right_name": {
+            "type": "string"
+          },
+          "right_source": {
+            "type": "string",
+            "enum": [
+              "HOSXP",
+              "NHSO"
+            ],
+            "example": "NHSO",
+            "description": "NHSO = สิทธิ์จากการเช็กกับ สปสช. ของเซิร์ฟเวอร์ (ทับสิทธิ์ HOSxP) · HOSXP = เช็กไม่ได้/ปิดอยู่/รหัสสิทธิ์ยังไม่อยู่ในตารางแปลง"
+          },
+          "nhso": {
+            "$ref": "#/components/schemas/NhsoCheck"
+          }
+        }
+      },
+      "Item": {
+        "type": "object",
+        "properties": {
+          "rule_id": {
+            "type": "integer",
+            "description": "ส่งกลับใน ruleIds ตอนจอง (ติดลบได้ = กฎจาก Package)"
+          },
+          "item_code": {
+            "type": "string",
+            "example": "FBS"
+          },
+          "item_name": {
+            "type": "string"
+          },
+          "package_id": {
+            "type": "integer",
+            "nullable": true,
+            "example": 3,
+            "description": "Package ของ HOSxP ที่รายการนี้อยู่ (ckup_prog_id) · null = รายการเสริม (extras)"
+          },
+          "package_name": {
+            "type": "string",
+            "nullable": true,
+            "example": "LB24",
+            "description": "ชื่อ Package (บันทึกไว้ตอนตั้งกฎ) ใช้จัดกลุ่มรายการบนจอตู้"
+          },
+          "need_fasting": {
+            "type": "integer",
+            "enum": [
+              0,
+              1
+            ]
+          },
+          "prep_note": {
+            "type": "string",
+            "nullable": true
+          },
+          "nhso_status": {
+            "type": "string",
+            "enum": [
+              "eligible",
+              "unmapped",
+              "unverified",
+              "not_eligible"
+            ],
+            "description": "eligible = สปสช. มีรหัสบริการตรง · unmapped = รายการยังไม่จับคู่กับรหัส สปสช. (ใช้กฎ HOSxP) · unverified = เช็ก สปสช. ไม่ได้ (ใช้กฎ HOSxP) · not_eligible = อยู่ใน nhsoDenied เท่านั้น"
+          },
+          "nhso_service_id": {
+            "type": "string",
+            "nullable": true,
+            "example": "PP334",
+            "description": "รหัสบริการ สปสช. ที่ใช้เคลมรายการนี้ (เก็บในใบนัด)"
+          }
+        }
+      },
+      "NotDueItem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Item"
+          },
+          {
+            "properties": {
+              "last_date": {
+                "type": "string",
+                "format": "date",
+                "nullable": true
+              },
+              "next_date": {
+                "type": "string",
+                "format": "date",
+                "nullable": true,
+                "description": "วันที่ตรวจฟรีได้อีก · null = ตรวจได้ครั้งเดียว"
+              },
+              "reason": {
+                "type": "string",
+                "enum": [
+                  "ROUND",
+                  "FISCAL_YEAR",
+                  "RECENT_MONTHS"
+                ],
+                "description": "ROUND = ยังไม่ครบรอบของเงื่อนไข · FISCAL_YEAR = HOSxP มีผลรายการนี้แล้วในปีงบประมาณนี้ · RECENT_MONTHS = มีผลแล้วภายในจำนวนเดือนที่โรงพยาบาลตั้ง (ตั้งแต่ v1.9.0)"
+              },
+              "reason_text": {
+                "type": "string",
+                "example": "ตรวจไปแล้วในปีงบประมาณนี้",
+                "description": "ข้อความไทยพร้อมแสดงบนจอ"
+              }
+            }
+          }
+        ]
+      },
+      "Lookup": {
+        "type": "object",
+        "properties": {
+          "patient": {
+            "$ref": "#/components/schemas/Patient"
+          },
+          "free": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Item"
+            },
+            "description": "ตรวจฟรีได้วันนี้"
+          },
+          "notDue": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NotDueItem"
+            },
+            "description": "มีสิทธิ์แต่ยังไม่ถึงรอบ"
+          },
+          "existing": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Slip"
+              }
+            ],
+            "nullable": true,
+            "description": "นัดที่ยังไม่ถึงวัน"
+          },
+          "nhsoDenied": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DeniedItem"
+            },
+            "description": "ผ่านกฎ HOSxP แต่ สปสช. ไม่ให้สิทธิ์ (ไม่ฟรี จองเป็นรายการฟรีไม่ได้)"
+          }
+        }
+      },
+      "Slot": {
+        "type": "object",
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "period": {
+            "type": "string",
+            "example": "07:00-08:00"
+          },
+          "capacity": {
+            "type": "integer"
+          },
+          "left": {
+            "type": "integer"
+          },
+          "closed": {
+            "type": "boolean"
+          }
+        }
+      },
+      "BookingRequest": {
+        "type": "object",
+        "required": [
+          "cid",
+          "date",
+          "period"
+        ],
+        "properties": {
+          "cid": {
+            "type": "string",
+            "pattern": "^[0-9]{13}$"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "example": "2027-01-12"
+          },
+          "period": {
+            "type": "string",
+            "example": "07:00-08:00"
+          },
+          "ruleIds": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "rule_id จาก free ของ lookup"
+          },
+          "extraCodes": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "item_code จาก extras ของ config (ชำระเงินเอง)"
+          }
+        },
+        "description": "ต้องมี ruleIds หรือ extraCodes อย่างน้อย 1 รายการ"
+      },
+      "SlipItem": {
+        "type": "object",
+        "properties": {
+          "rule_id": {
+            "type": "integer"
+          },
+          "item_code": {
+            "type": "string"
+          },
+          "item_name": {
+            "type": "string"
+          },
+          "package_id": {
+            "type": "integer",
+            "nullable": true,
+            "example": 3,
+            "description": "Package ของ HOSxP ที่รายการนี้อยู่ (ckup_prog_id) · null = รายการเสริม (extras)"
+          },
+          "package_name": {
+            "type": "string",
+            "nullable": true,
+            "example": "LB24",
+            "description": "ชื่อ Package (บันทึกไว้ตอนตั้งกฎ) ใช้จัดกลุ่มรายการบนจอตู้"
+          },
+          "free": {
+            "type": "boolean"
+          },
+          "price": {
+            "type": "number",
+            "description": "ราคา เฉพาะรายการเสริม (รายการฟรีไม่มีช่องนี้)"
+          },
+          "need_fasting": {
+            "type": "integer"
+          },
+          "prep_note": {
+            "type": "string",
+            "nullable": true
+          },
+          "nhso_status": {
+            "type": "string",
+            "enum": [
+              "eligible",
+              "unmapped",
+              "unverified"
+            ],
+            "description": "รายการฟรี: ผลเทียบ สปสช. ตอนจอง (รายการเสริมไม่มีช่องนี้)"
+          },
+          "nhso_service_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "รหัสบริการ สปสช. ที่ใช้เคลม (เฉพาะ eligible)"
+          }
+        }
+      },
+      "Slip": {
+        "type": "object",
+        "properties": {
+          "booking_id": {
+            "type": "integer"
+          },
+          "hn": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "right_name": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "period": {
+            "type": "string"
+          },
+          "hospital_name": {
+            "type": "string"
+          },
+          "location": {
+            "type": "string"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/SlipItem"
+            }
+          },
+          "prep": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "คำแนะนำก่อนมาตรวจ"
+          }
+        },
+        "example": {
+          "booking_id": 1042,
+          "hn": "0012345",
+          "name": "นายสมชาย ใจ***",
+          "right_name": "หลักประกันสุขภาพแห่งชาติ (บัตรทอง)",
+          "date": "2027-01-12",
+          "period": "07:00-08:00",
+          "hospital_name": "โรงพยาบาลตัวอย่าง (ข้อมูลทดสอบ)",
+          "location": "จุดตรวจสุขภาพ อาคารผู้ป่วยนอก ชั้น 1",
+          "items": [
+            {
+              "rule_id": 1,
+              "item_code": "FBS",
+              "item_name": "ระดับน้ำตาลในเลือด (FBS)",
+              "package_id": 1,
+              "package_name": "PKG01 ตรวจสุขภาพ 35–59 ปี (บัตรทอง)",
+              "need_fasting": 1,
+              "prep_note": "งดน้ำงดอาหาร 8 ชั่วโมง",
+              "nhso_status": "unverified",
+              "nhso_service_id": null,
+              "free": true
+            },
+            {
+              "item_code": "HBA1C",
+              "item_name": "น้ำตาลสะสม (HbA1c)",
+              "package_id": null,
+              "package_name": null,
+              "free": false,
+              "price": 150,
+              "need_fasting": 0,
+              "prep_note": null
+            }
+          ],
+          "prep": [
+            "งดน้ำงดอาหาร 8 ชั่วโมง",
+            "นำบัตรประชาชนมาด้วย",
+            "รายการเสริมชำระเงินที่การเงินในวันนัด"
+          ]
+        }
+      },
+      "NhsoCheck": {
+        "type": "object",
+        "description": "ผลเช็กสิทธิ์ สปสช. ที่เซิร์ฟเวอร์เรียกเอง (ไม่มีชื่อ เลขบัตร วันเกิด จาก สปสช.)",
+        "properties": {
+          "checked": {
+            "type": "boolean",
+            "description": "false = เช็กไม่ได้ รายการฟรีเป็นไปตามกฎ HOSxP (nhso_status = unverified)"
+          },
+          "reason": {
+            "type": "string",
+            "description": "เมื่อ checked = false: DISABLED / NO_CID / UNREACHABLE / HTTP_xxx / NHSO_xxx / BAD_RESPONSE / NO_RIGHT",
+            "example": "UNREACHABLE"
+          },
+          "message": {
+            "type": "string"
+          },
+          "maininscl": {
+            "type": "string",
+            "example": "SSS"
+          },
+          "maininscl_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "subinscl": {
+            "type": "string",
+            "nullable": true,
+            "example": "S1"
+          },
+          "subinscl_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "hmain": {
+            "type": "string",
+            "nullable": true
+          },
+          "hmain_name": {
+            "type": "string",
+            "nullable": true
+          },
+          "right_applied": {
+            "type": "boolean",
+            "description": "false = maininscl ยังไม่อยู่ใน checkup_right_map ใช้สิทธิ์ HOSxP"
+          },
+          "service_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "PP334",
+              "PP335"
+            ],
+            "description": "รหัสบริการ สปสช. ที่ใช้ได้ (service_list ที่ Active)"
+          },
+          "class_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "SSS",
+              "AC"
+            ],
+            "description": "กลุ่มสิทธิ์ สปสช. (class_id) ที่ผู้ป่วยมีบริการ Active · ใช้กับเงื่อนไขกลุ่มสิทธิ์ของกฎใน Package"
+          }
+        }
+      },
+      "DeniedItem": {
+        "allOf": [
+          {
+            "$ref": "#/components/schemas/Item"
+          },
+          {
+            "type": "object",
+            "properties": {
+              "nhso_service_ids": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                },
+                "description": "รหัสบริการที่จับคู่กับรายการนี้ แต่ สปสช. ไม่ให้สิทธิ์ ณ วันนี้"
+              }
+            }
+          }
+        ]
+      },
+      "NhsoClass": {
+        "type": "object",
+        "properties": {
+          "class_id": {
+            "type": "string",
+            "example": "SSS"
+          },
+          "class_name": {
+            "type": "string",
+            "example": "สิทธิประกันสังคม"
+          },
+          "count": {
+            "type": "integer",
+            "description": "จำนวนรหัสบริการในกลุ่ม"
+          }
+        }
+      },
+      "NhsoMappedItem": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "type": "integer",
+            "enum": [
+              1,
+              2,
+              3,
+              4
+            ],
+            "description": "1 ค่าบริการ (nondrugitems.icode) · 2 Lab · 3 Lab Group · 4 X-Ray"
+          },
+          "type_name": {
+            "type": "string",
+            "example": "Lab"
+          },
+          "code": {
+            "type": "integer",
+            "example": 104,
+            "description": "lab_items_code / lab_items_sub_group_code / xray_items_code ของ HOSxP"
+          },
+          "name": {
+            "type": "string",
+            "example": "CBC"
+          }
+        }
+      },
+      "NhsoService": {
+        "type": "object",
+        "properties": {
+          "service_id": {
+            "type": "string",
+            "example": "PP334"
+          },
+          "service_name": {
+            "type": "string"
+          },
+          "class_id": {
+            "type": "string",
+            "example": "SSS",
+            "description": "กลุ่มที่ถามซึ่งรหัสนี้อยู่"
+          },
+          "class_name": {
+            "type": "string"
+          },
+          "target_group": {
+            "type": "string",
+            "nullable": true
+          },
+          "package_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "service_type": {
+            "type": "string",
+            "nullable": true
+          },
+          "ignored": {
+            "type": "boolean",
+            "description": "true = เจ้าหน้าที่ตั้งว่าไม่เกี่ยวกับตู้ (วัคซีน เยี่ยมบ้าน ฯลฯ)"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NhsoMappedItem"
+            },
+            "description": "รายการ HOSxP ที่จับคู่ไว้ (ว่าง = ยังไม่จับคู่)"
+          },
+          "class_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "AB",
+              "AC"
+            ],
+            "description": "ทุกกลุ่มที่เคยพบรหัสนี้ (รหัสเดียวอยู่ได้หลายกลุ่มตามผู้ป่วย)"
+          }
+        }
+      },
+      "NhsoServiceList": {
+        "type": "object",
+        "properties": {
+          "classes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NhsoClass"
+            }
+          },
+          "count": {
+            "type": "integer"
+          },
+          "services": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NhsoService"
+            }
+          }
+        }
+      },
+      "NhsoPackageItem": {
+        "type": "object",
+        "properties": {
+          "detail_id": {
+            "type": "integer",
+            "description": "ckup_prog_detail_id"
+          },
+          "type_id": {
+            "type": "integer",
+            "description": "1 = ค่าบริการ · 2 = Lab · 3 = Lab Group · 4 = X-Ray (ckup_prog_detail_type_id)"
+          },
+          "type_name": {
+            "type": "string",
+            "example": "Lab"
+          },
+          "items_code": {
+            "type": "integer",
+            "nullable": true,
+            "description": "รหัส Lab / Lab Group / X-Ray ใน HOSxP",
+            "example": 104
+          },
+          "name": {
+            "type": "string",
+            "example": "CBC"
+          },
+          "qty": {
+            "type": "number",
+            "nullable": true
+          },
+          "price": {
+            "type": "number",
+            "nullable": true
+          },
+          "service_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "example": [
+              "PP334"
+            ],
+            "description": "รหัสบริการ สปสช. ของกลุ่มที่ถามซึ่งตรงกับรายการนี้"
+          },
+          "rule_ids": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "เงื่อนไขสิทธิ์ที่ตั้งกลุ่มนี้ (ติดลบ = จากเงื่อนไขทั้ง Package)"
+          },
+          "via": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "map",
+                "rule",
+                "package_rule"
+              ]
+            }
+          }
+        }
+      },
+      "NhsoPackage": {
+        "type": "object",
+        "properties": {
+          "package_id": {
+            "type": "integer",
+            "description": "ckup_prog_id",
+            "example": 3
+          },
+          "package_name": {
+            "type": "string",
+            "example": "PKG03 ตรวจสุขภาพประกันสังคม 35+"
+          },
+          "price": {
+            "type": "number",
+            "nullable": true
+          },
+          "year": {
+            "type": "string",
+            "example": "2570"
+          },
+          "item_count": {
+            "type": "integer",
+            "description": "จำนวนรายการทั้งหมดใน Package"
+          },
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NhsoPackageItem"
+            },
+            "description": "เฉพาะรายการที่อยู่ในกลุ่มที่ถาม"
+          }
+        }
+      },
+      "NhsoPackageList": {
+        "type": "object",
+        "properties": {
+          "classes": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NhsoClass"
+            }
+          },
+          "count": {
+            "type": "integer",
+            "description": "จำนวน Package"
+          },
+          "packages": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NhsoPackage"
+            }
+          },
+          "unmapped_service_ids": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "รหัสบริการในกลุ่มที่ยังไม่จับคู่รายการ HOSxP (ไม่นับที่ตั้งว่าไม่เกี่ยวกับตู้)"
+          }
+        }
+      },
+      "HosxpSendRequest": {
+        "type": "object",
+        "required": [
+          "cid"
+        ],
+        "properties": {
+          "cid": {
+            "type": "string",
+            "pattern": "^[0-9]{13}$",
+            "description": "เลขบัตรประชาชนของเจ้าของใบนัด"
+          }
+        }
+      },
+      "HosxpSendResult": {
+        "type": "object",
+        "properties": {
+          "booking_id": {
+            "type": "integer"
+          },
+          "database": {
+            "type": "string",
+            "description": "ชื่อฐาน HOSxP ที่เขียน"
+          },
+          "oapp_id": {
+            "type": "integer"
+          },
+          "ckup_pre_visit_id": {
+            "type": "integer"
+          },
+          "id_method": {
+            "type": "string",
+            "description": "วิธีได้เลขของ oapp_id (คงไว้เพื่อเข้ากันได้) · ทุกช่องดูที่ id_methods"
+          },
+          "id_methods": {
+            "$ref": "#/components/schemas/IdMethods"
+          },
+          "lab_orders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ckup_pre_lab_order_number": {
+                  "type": "integer"
+                },
+                "id_method": {
+                  "type": "string",
+                  "description": "วิธีได้เลขใบนี้ get_serialnumber / max+1"
+                },
+                "form_name": {
+                  "type": "string"
+                },
+                "services": {
+                  "type": "integer",
+                  "description": "จำนวนแถว ckup_pre_lab_order_service"
+                },
+                "orders": {
+                  "type": "integer",
+                  "description": "จำนวนแถว ckup_pre_lab_order"
+                }
+              }
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "item_name": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "example": {
+          "booking_id": 1042,
+          "database": "hosxp4_test",
+          "oapp_id": 5120001,
+          "ckup_pre_visit_id": 90,
+          "id_method": "get_serialnumber",
+          "id_methods": {
+            "oapp_id": "get_serialnumber",
+            "ckup_pre_lab_order_number": "get_serialnumber",
+            "ckup_pre_lab_order_service_id": "get_serialnumber",
+            "ckup_pre_visit_id": "get_serialnumber"
+          },
+          "lab_orders": [
+            {
+              "ckup_pre_lab_order_number": 63414877,
+              "id_method": "get_serialnumber",
+              "form_name": "CHECKUP-01 - CHEMISTRY",
+              "services": 3,
+              "orders": 4
+            }
+          ],
+          "skipped": [
+            {
+              "item_name": "เอกซเรย์ปอด",
+              "reason": "X-Ray ไม่อยู่ในใบสั่ง Lab"
+            }
+          ]
+        }
+      },
+      "AppointmentRequest": {
+        "type": "object",
+        "required": [
+          "cid",
+          "date",
+          "time_from",
+          "time_to",
+          "items"
+        ],
+        "properties": {
+          "cid": {
+            "type": "string",
+            "description": "เลขบัตรประชาชน 13 หลัก"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "วันนัด YYYY-MM-DD (วันนี้หรือหลังจากนี้)"
+          },
+          "time_from": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "description": "เวลาเริ่ม HH:MM"
+          },
+          "time_to": {
+            "type": "string",
+            "pattern": "^([01][0-9]|2[0-3]):[0-5][0-9]$",
+            "description": "เวลาสิ้นสุด HH:MM ต้องหลัง time_from"
+          },
+          "items": {
+            "type": "array",
+            "minItems": 1,
+            "maxItems": 200,
+            "items": {
+              "type": "integer"
+            },
+            "description": "ckup_prog_detail_id ของรายการใน Package ของ HOSxP (= items[].detail_id ของ GET /nhso/packages)"
+          },
+          "ref": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._-]{1,64}$",
+            "description": "เลขอ้างอิงของตู้ (ไม่บังคับ) ไม่ซ้ำกันต่อเครื่อง ห้ามใช้เลขบัตรประชาชน ใช้กันส่งซ้ำ"
+          },
+          "note": {
+            "type": "string",
+            "description": "หมายเหตุสั้น ๆ ต่อท้ายหมายเหตุนัด (ไม่บังคับ) เก็บเฉพาะไทย/ASCII หมายเหตุทั้งข้อความไม่เกิน 250 ตัว"
+          }
+        },
+        "example": {
+          "cid": "1100000000016",
+          "date": "2027-01-12",
+          "time_from": "07:00",
+          "time_to": "08:00",
+          "items": [
+            11,
+            12,
+            13,
+            14
+          ],
+          "ref": "KIOSK-A-000123"
+        }
+      },
+      "AppointmentResult": {
+        "type": "object",
+        "properties": {
+          "hn": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "time_from": {
+            "type": "string"
+          },
+          "time_to": {
+            "type": "string"
+          },
+          "database": {
+            "type": "string",
+            "description": "ชื่อฐาน HOSxP ที่เขียน"
+          },
+          "oapp_id": {
+            "type": "integer"
+          },
+          "ckup_pre_visit_id": {
+            "type": "integer"
+          },
+          "id_method": {
+            "type": "string",
+            "description": "วิธีได้เลขของ oapp_id (คงไว้เพื่อเข้ากันได้) · ทุกช่องดูที่ id_methods"
+          },
+          "id_methods": {
+            "$ref": "#/components/schemas/IdMethods"
+          },
+          "lab_orders": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "ckup_pre_lab_order_number": {
+                  "type": "integer"
+                },
+                "id_method": {
+                  "type": "string",
+                  "description": "วิธีได้เลขใบนี้ get_serialnumber / max+1"
+                },
+                "form_name": {
+                  "type": "string"
+                },
+                "services": {
+                  "type": "integer",
+                  "description": "จำนวนแถว ckup_pre_lab_order_service"
+                },
+                "orders": {
+                  "type": "integer",
+                  "description": "จำนวนแถว ckup_pre_lab_order"
+                }
+              }
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "item_name": {
+                  "type": "string"
+                },
+                "reason": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "example": {
+          "database": "hosxp4_test",
+          "hn": "0012345",
+          "date": "2027-01-12",
+          "time_from": "07:00",
+          "time_to": "08:00",
+          "oapp_id": 5120001,
+          "ckup_pre_visit_id": 90,
+          "id_method": "get_serialnumber",
+          "id_methods": {
+            "oapp_id": "get_serialnumber",
+            "ckup_pre_lab_order_number": "get_serialnumber",
+            "ckup_pre_lab_order_service_id": "get_serialnumber",
+            "ckup_pre_visit_id": "get_serialnumber"
+          },
+          "lab_orders": [
+            {
+              "ckup_pre_lab_order_number": 63414877,
+              "id_method": "get_serialnumber",
+              "form_name": "CHECKUP-01 - CHEMISTRY",
+              "services": 3,
+              "orders": 4
+            }
+          ],
+          "skipped": [
+            {
+              "item_name": "เอกซเรย์ปอด",
+              "reason": "X-Ray ไม่อยู่ในใบสั่ง Lab"
+            }
+          ]
+        }
+      },
+      "AppointmentCancelResult": {
+        "type": "object",
+        "properties": {
+          "oapp_id": {
+            "type": "integer"
+          },
+          "booking_id": {
+            "type": "integer",
+            "nullable": true,
+            "description": "null เสมอสำหรับนัดที่ส่งทาง POST /appointments"
+          },
+          "deleted": {
+            "type": "object",
+            "description": "จำนวนแถวที่ลบต่อตาราง",
+            "additionalProperties": {
+              "type": "integer"
+            }
+          }
+        },
+        "example": {
+          "oapp_id": 5120002,
+          "booking_id": null,
+          "deleted": {
+            "ckup_pre_lab_order_service": 4,
+            "ckup_pre_lab_order": 6,
+            "ckup_pre_lab_head": 2,
+            "ckup_pre_visit": 1,
+            "oapp": 1
+          }
+        }
+      },
+      "IdMethods": {
+        "type": "object",
+        "description": "วิธีได้เลขของแต่ละช่อง (ตั้งแต่ v1.7.1) get_serialnumber = ตัวนับของ HOSxP · max+1 = ฐานไม่มี get_serialnumber หรือได้เลขซ้ำ 20 ครั้ง (ใช้เลขสูงสุด+1) · ช่องที่มีหลายเลขและได้ต่างวิธีจะรวมด้วยจุลภาค เช่น \"get_serialnumber,max+1\"",
+        "properties": {
+          "oapp_id": {
+            "type": "string"
+          },
+          "ckup_pre_visit_id": {
+            "type": "string"
+          },
+          "ckup_pre_lab_order_number": {
+            "type": "string",
+            "nullable": true,
+            "description": "ทุกใบ Lab (แยกรายใบดูที่ lab_orders[].id_method)"
+          },
+          "ckup_pre_lab_order_service_id": {
+            "type": "string",
+            "nullable": true,
+            "description": "ทุกแถว ckup_pre_lab_order_service"
+          }
+        }
+      },
+      "AppointmentConfirmRequest": {
+        "type": "object",
+        "required": [
+          "cid"
+        ],
+        "properties": {
+          "cid": {
+            "type": "string",
+            "description": "เลขบัตรประชาชน 13 หลักของเจ้าของนัด"
+          },
+          "date": {
+            "type": "string",
+            "format": "date",
+            "description": "วันนัด YYYY-MM-DD ไม่ส่ง = วันนี้"
+          },
+          "oapp_id": {
+            "type": "integer",
+            "description": "ระบุนัด (ต้องส่งเมื่อวันเดียวกันมีหลายนัด)"
+          },
+          "open_visit": {
+            "type": "boolean",
+            "default": false,
+            "description": "true = เปิด visit ทันทีถ้าเป็นนัดวันนี้"
+          }
+        }
+      },
+      "AppointmentConfirmResult": {
+        "type": "object",
+        "properties": {
+          "database": {
+            "type": "string"
+          },
+          "appointment": {
+            "type": "object",
+            "properties": {
+              "pre_visit_id": {
+                "type": "integer"
+              },
+              "oapp_id": {
+                "type": "integer"
+              },
+              "hn": {
+                "type": "string"
+              },
+              "date": {
+                "type": "string",
+                "format": "date"
+              },
+              "time_from": {
+                "type": "string",
+                "nullable": true
+              },
+              "time_to": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          },
+          "confirmed": {
+            "type": "array",
+            "description": "ยืนยันในคำขอนี้ (ว่าง = ยืนยันไว้ก่อนแล้ว ดู skipped)",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pre_visit_id": {
+                  "type": "integer"
+                },
+                "hn": {
+                  "type": "string"
+                },
+                "oapp_id": {
+                  "type": "integer"
+                },
+                "log_id": {
+                  "type": "integer"
+                },
+                "confirmed_at": {
+                  "type": "string",
+                  "example": "2026-12-28 07:41"
+                }
+              }
+            }
+          },
+          "skipped": {
+            "type": "array",
+            "description": "ไม่ได้ยืนยัน: ALREADY ยืนยันไว้แล้ว / NO_OAPP / OAPP_CLOSED / PRE_VISIT_STARTED",
+            "items": {
+              "type": "object",
+              "properties": {
+                "pre_visit_id": {
+                  "type": "integer"
+                },
+                "hn": {
+                  "type": "string",
+                  "nullable": true
+                },
+                "reason": {
+                  "type": "string",
+                  "description": "รหัสเหตุผล"
+                },
+                "message": {
+                  "type": "string",
+                  "description": "ข้อความไทยพร้อมแสดง"
+                }
+              }
+            }
+          },
+          "visit": {
+            "type": "object",
+            "description": "มีเฉพาะเมื่อส่ง open_visit: true",
+            "properties": {
+              "opened": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "pre_visit_id": {
+                      "type": "integer"
+                    },
+                    "hn": {
+                      "type": "string"
+                    },
+                    "vn": {
+                      "type": "string"
+                    },
+                    "log_id": {
+                      "type": "integer"
+                    },
+                    "labs": {
+                      "type": "integer",
+                      "description": "จำนวนใบ Lab ที่สั่ง"
+                    },
+                    "charges": {
+                      "type": "integer",
+                      "description": "จำนวนรายการที่ลงค่าใช้จ่าย (opitemrece สถานะลูกหนี้สิทธิ) ตั้งแต่ v1.10.0"
+                    },
+                    "charge_note": {
+                      "type": "string",
+                      "nullable": true,
+                      "description": "เหตุผลที่ลงค่าใช้จ่ายไม่ครบ เช่น ผู้ป่วยไม่มีสิทธิ์ใน HOSxP · ครบ = null"
+                    }
+                  }
+                }
+              },
+              "skipped": {
+                "type": "array",
+                "description": "NOT_TODAY / ALREADY_OPENED / HOSXP_OPENED / NOT_FROM_KIOSK / PRE_VISIT_STARTED / NOT_CONFIRMED / PATIENT_NOT_FOUND",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "pre_visit_id": {
+                      "type": "integer"
+                    },
+                    "hn": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "reason": {
+                      "type": "string",
+                      "description": "รหัสเหตุผล"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "ข้อความไทยพร้อมแสดง"
+                    }
+                  }
+                }
+              },
+              "failed": {
+                "type": "array",
+                "description": "OPEN_FAILED เขียนไม่สำเร็จ (ย้อนทั้งหมด ลองใหม่ได้)",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "pre_visit_id": {
+                      "type": "integer"
+                    },
+                    "hn": {
+                      "type": "string",
+                      "nullable": true
+                    },
+                    "reason": {
+                      "type": "string",
+                      "description": "รหัสเหตุผล"
+                    },
+                    "message": {
+                      "type": "string",
+                      "description": "ข้อความไทยพร้อมแสดง"
+                    }
+                  }
+                }
+              },
+              "error": {
+                "type": "object",
+                "description": "เปิด visit ไม่ได้ทั้งคำขอ (เช่น WRITE_NOT_ALLOWED / BUSY / SCHEMA_OUTDATED) การยืนยันยังสำเร็จ",
+                "properties": {
+                  "code": {
+                    "type": "string"
+                  },
+                  "message": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

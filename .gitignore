@@ -1,0 +1,18 @@
+build/
+dist/
+installer/version.iss
+logs/
+# ค่าตั้งเครื่องนี้ (รหัสฐาน / คีย์ สปสช. / API key) ห้าม commit
+api/config.php
+api/keys/
+# ข้อมูลจริง / เอกสารภายใน / สื่อ ห้ามขึ้น GitHub
+logสปสช.json
+*.cds
+*.xls
+*.zip
+*.mp4
+/*.pdf
+/ตรวจสุขภาพ/
+/vedio/
+/teaser*/
+.claude/

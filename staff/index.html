@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1F5FAF">
+  <link rel="icon" type="image/svg+xml" href="icon.svg">
+  <title>เจ้าหน้าที่ · ตรวจสุขภาพตามสิทธิ์</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="staff.css">
+  <link rel="stylesheet" href="theme-formal.css">
+</head>
+<body>
+  <!-- หัวและแท็บตรึงไว้ด้านบนตอนเลื่อนหน้า -->
+  <div class="pinned">
+  <header class="top">
+    <div>
+      <div class="hosp" id="hosp"></div>
+      <div class="title">ตรวจสุขภาพตามสิทธิ์ · เจ้าหน้าที่</div>
+    </div>
+    <div class="user" id="user"></div>
+  </header>
+  <nav class="tabs" id="tabs" aria-label="เมนูงานเจ้าหน้าที่" hidden>
+    <button data-tab="dash" class="on">ภาพรวม</button>
+    <button data-tab="pre">นัดตรวจสุขภาพ</button>
+    <button data-tab="pkg">ตั้งค่า Package</button>
+    <button data-tab="nhso">Map รหัส สปสช.</button>
+    <button data-tab="slots">Slot นัด</button>
+    <button data-tab="phr">ทดสอบ Package</button>
+    <button data-tab="reg">ทะเบียนนัด</button>
+    <button data-tab="claims">ตรวจเคลม</button>
+    <button data-tab="apilog">Log REST API</button>
+    <button data-tab="base">ตั้งค่า</button>
+    <button data-tab="conn">การเชื่อมต่อ</button>
+  </nav>
+  </div>
+  <div id="warnings" aria-live="polite"></div>
+  <div id="fresh" class="fresh" role="status" hidden></div>
+  <main id="main" class="main"></main>
+  <dialog id="dlg" aria-modal="true"></dialog>
+  <script src="pick.js"></script>
+  <script src="hosxp.js"></script>
+  <script src="previsit.js"></script>
+  <script src="dashboard.js"></script>
+  <script src="nhsophr.js"></script>
+  <script src="registry.js"></script>
+  <script src="basetab.js"></script>
+  <script src="staff.js"></script>
+</body>
+</html>

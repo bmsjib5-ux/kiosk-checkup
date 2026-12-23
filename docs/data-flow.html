@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Data flow · Kiosk-CheckUP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap">
+<style>
+  :root {
+    --teal: #0E6B63; --mint: #E3F1EF; --bg: #F3F6F5; --ink: #10201E; --muted: #4B5C59;
+    --warn: #8A5300; --warn-bg: #FFF6E5; --err: #B42318; --err-bg: #FDECEA; --line: #CFDDDA;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.55 "IBM Plex Sans Thai", "Leelawadee UI", Tahoma, sans-serif; }
+  header { background: var(--teal); color: #fff; padding: 22px 32px 18px; }
+  header h1 { margin: 0 0 4px; font-size: 24px; font-weight: 700; }
+  header p { margin: 0; opacity: .9; font-size: 14px; }
+  main { padding: 20px 32px 48px; max-width: 1680px; margin: 0 auto; }
+  h2 { font-size: 19px; margin: 32px 0 10px; }
+  code { font-family: Consolas, "Cascadia Mono", monospace; font-size: 12.5px; background: rgba(14,107,99,.08); padding: 0 4px; border-radius: 4px; white-space: nowrap; }
+  .legend { display: flex; flex-wrap: wrap; gap: 10px; margin: 4px 0 16px; }
+  .tag { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 13px; font-weight: 600; border: 1px solid; }
+  .t-done { background: var(--mint); border-color: var(--teal); color: var(--teal); }
+  .t-part { background: var(--warn-bg); border-color: var(--warn); color: var(--warn); }
+  .t-todo { background: var(--err-bg); border-color: var(--err); color: var(--err); border-style: dashed; }
+
+  /* แถบขั้นตอน */
+  .steps { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; margin: 8px 0 22px; }
+  .step { position: relative; padding: 12px 26px 12px 30px; color: #fff; font-weight: 600; font-size: 14px; min-height: 72px;
+          clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%, 16px 50%); }
+  .step:first-child { clip-path: polygon(0 0, calc(100% - 16px) 0, 100% 50%, calc(100% - 16px) 100%, 0 100%); padding-left: 18px; }
+  .step small { display: block; font-weight: 400; opacity: .92; font-size: 12.5px; }
+  .s-done { background: var(--teal); }
+  .s-part { background: #A0670A; }
+  .s-todo { background: var(--err); }
+
+  /* swimlane */
+  .lanes-wrap { overflow-x: auto; background: #fff; border: 1px solid var(--line); border-radius: 12px; }
+  .lanes { display: grid; grid-template-columns: 150px 1.05fr repeat(5, 1fr); min-width: 1320px; }
+  .lanes > div { border-bottom: 1px solid var(--line); border-right: 1px solid var(--line); padding: 8px; }
+  .lanes > div:nth-child(7n) { border-right: 0; }
+  .hd { background: var(--mint); font-weight: 700; font-size: 13.5px; position: sticky; top: 0; }
+  .hd.pre { background: #EAEFEE; }
+  .lanes code { white-space: normal; overflow-wrap: anywhere; }
+  .lane { font-weight: 700; font-size: 13.5px; background: #FAFCFB; display: flex; flex-direction: column; justify-content: center; }
+  .lane small { font-weight: 400; color: var(--muted); font-size: 12px; }
+  .pre-col { background: #F7F9F8; }
+  .c { border-radius: 8px; padding: 6px 8px; margin: 0 0 6px; font-size: 13px; border: 1px solid; }
+  .c:last-child { margin-bottom: 0; }
+  .c b { font-weight: 600; }
+  .c .n { display: inline-block; min-width: 20px; height: 20px; line-height: 20px; text-align: center; border-radius: 10px; background: var(--ink); color: #fff; font-size: 11.5px; font-weight: 700; margin-right: 4px; }
+  .c.done { background: var(--mint); border-color: #9CC9C3; }
+  .c.part { background: var(--warn-bg); border-color: #E2C38C; }
+  .c.todo { background: var(--err-bg); border-color: var(--err); border-style: dashed; color: #7A1A12; }
+  .rw { display: inline-block; font-size: 11px; font-weight: 700; padding: 0 5px; border-radius: 4px; margin-right: 3px; vertical-align: 1px; }
+  .rw.r { background: #D6E7F5; color: #1F4E79; }
+  .rw.w { background: #F5DDC4; color: #7A3E00; }
+  .arrow { color: var(--teal); font-weight: 700; }
+
+  /* ตาราง */
+  table { border-collapse: collapse; width: 100%; background: #fff; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; font-size: 13.5px; }
+  th, td { border-bottom: 1px solid var(--line); padding: 7px 10px; text-align: left; vertical-align: top; }
+  th { background: var(--mint); font-weight: 700; }
+  td.mid { text-align: center; white-space: nowrap; }
+  .grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 14px; }
+  .box { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; }
+  .box h3 { margin: 0 0 8px; font-size: 16px; }
+  .box ol, .box ul { margin: 0; padding-left: 20px; }
+  .box li { margin: 3px 0; }
+  .note { background: var(--warn-bg); border: 1px solid #E2C38C; color: var(--ink); border-radius: 10px; padding: 10px 14px; margin: 12px 0; }
+  footer { color: var(--muted); font-size: 12.5px; margin-top: 30px; }
+  @media print { body { background: #fff; } .lanes-wrap { overflow: visible; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>Data flow · ตู้ Kiosk ตรวจสุขภาพตามสิทธิ์</h1>
+  <p>Kiosk-CheckUP · 5 ขั้นตอนตั้งแต่เสียบบัตรถึงมาตามนัด · เขียนจากการอ่านโค้ดใน repo 17/12/2569 (ไม่ได้ต่อฐานจริง) · คำอธิบายเต็มใน <code style="background:rgba(255,255,255,.18);color:#fff">docs/data-flow.md</code></p>
+</header>
+<main>
+
+<div class="legend">
+  <span class="tag t-done">มีในโค้ดแล้ว</span>
+  <span class="tag t-part">บางส่วน / เฉพาะเจ้าหน้าที่หรือฐานทดสอบ</span>
+  <span class="tag t-todo">ยังไม่มี / รออนุมัติ</span>
+  <span class="tag" style="border-color:var(--line);color:var(--muted)"><span class="rw r">R</span> อ่าน <span class="rw w">W</span> เขียน</span>
+</div>
+
+<div class="steps">
+  <div class="step s-part">1 เสียบบัตร ตรวจสิทธิ<small>สิทธิ์จาก HOSxP แล้ว · Web สิทธิยังไม่มี</small></div>
+  <div class="step s-part">2 รายการตรวจฟรีจาก Package<small>กรองตามกฎแล้ว · ยังไม่อ่าน Package สด/ไม่สั่ง lab</small></div>
+  <div class="step s-done">3 เลือกวันนัดจาก Slot<small>ตารางคิว HOSxP opd_qs_slot</small></div>
+  <div class="step s-part">4 ยืนยัน เก็บ 2 ส่วน<small>ฝั่งตู้ครบ · oapp / HOSxP ยังปิด</small></div>
+  <div class="step s-todo">5 มาตามนัด เปิด visit<small>ยังไม่มีในโค้ด</small></div>
+</div>
+
+<h2>แผนภาพ swimlane: ใครทำอะไร อ่าน/เขียนตารางไหน</h2>
+<div class="lanes-wrap">
+<div class="lanes">
+  <!-- หัวคอลัมน์ -->
+  <div class="hd">ผู้เกี่ยวข้อง</div>
+  <div class="hd pre">ตั้งค่าล่วงหน้า (เจ้าหน้าที่)</div>
+  <div class="hd">1 เสียบบัตร ตรวจสิทธิ</div>
+  <div class="hd">2 รายการตรวจ / Package</div>
+  <div class="hd">3 เลือกวันนัด</div>
+  <div class="hd">4 ยืนยัน (นัด + check up)</div>
+  <div class="hd">5 มาตามนัด เปิด visit</div>
+
+  <!-- คนไข้ / เจ้าหน้าที่ -->
+  <div class="lane">คนไข้ / เจ้าหน้าที่</div>
+  <div class="pre-col">
+    <div class="c done"><b>เจ้าหน้าที่</b> หน้า <code>staff/</code> ล็อกอิน BMS Session หรือบัญชี <code>checkup_staff</code></div>
+  </div>
+  <div><div class="c done"><span class="n">1</span>เสียบบัตร (หรือกดเลขบัตร 13 หลัก)</div></div>
+  <div><div class="c done"><span class="n">9</span>เลือกรายการฟรี + รายการเสริมชำระเอง</div></div>
+  <div><div class="c done"><span class="n">12</span>เลือกวันและช่วงเวลา</div></div>
+  <div><div class="c done"><span class="n">17</span>รับใบนัดที่พิมพ์ 80 มม.</div></div>
+  <div><div class="c done">เสียบบัตรวันนัด</div><div class="c todo">ยืนยันมาตรวจที่ตู้</div></div>
+
+  <!-- ตู้ -->
+  <div class="lane">ตู้<small>kiosk/ (HTML/JS)</small></div>
+  <div class="pre-col"></div>
+  <div>
+    <div class="c part"><span class="n">2</span><code>card-reader.js</code> ถาม agent <code>card_reader_url</code> ทุก 1 วิ ได้ <code>{cid}</code> · agent ยังจำลอง</div>
+    <div class="c done"><span class="n">3</span><code>POST kiosk/lookup</code></div>
+  </div>
+  <div><div class="c done"><span class="n">8</span>แสดง ฟรี / ยังไม่ครบรอบ (วันที่ตรวจได้อีก) / นัดเดิม · <code>GET kiosk/config</code> รายการเสริม</div></div>
+  <div><div class="c done"><span class="n">10</span><code>GET kiosk/slots?month=</code> ปฏิทินที่ว่าง</div></div>
+  <div><div class="c done"><span class="n">13</span><code>POST kiosk/book</code> {date, period, ruleIds, extraCodes}</div><div class="c done"><span class="n">17</span><code>window.print()</code></div></div>
+  <div><div class="c done">lookup เจอนัด → "คุณมีนัดอยู่แล้ว" + พิมพ์ซ้ำ</div><div class="c todo">ปุ่ม/route เปิด visit · ยังไม่มี</div></div>
+
+  <!-- API -->
+  <div class="lane">API ระบบตู้<small>api/ (PHP)</small></div>
+  <div class="pre-col">
+    <div class="c done"><code>Hosxp::packages()</code> อ่าน Package → ฟอร์มเงื่อนไขเติม lab อัตโนมัติ (Lab = ตัวเอง, Lab Group = lab ในกลุ่ม)</div>
+    <div class="c done"><code>Rules::save</code> กฎ + lab ใน transaction เดียว</div>
+    <div class="c done"><code>Slots::generate</code> ข้ามวันหยุด</div>
+  </div>
+  <div>
+    <div class="c done"><span class="n">4</span><code>kioskGuard</code> (IP) · checksum เลขบัตร</div>
+    <div class="c done"><span class="n">5</span><code>Rights::forHipdata</code> → right_group (UC/SSS/OFC/OTHER) source = HOSXP</div>
+  </div>
+  <div>
+    <div class="c done"><span class="n">6</span><code>Eligibility::evaluate</code> (ตัวเดียวกับรายงานเคลม): active · ช่วงวันที่ · สิทธิ์ (ตรงก่อน แล้ว ALL) · เพศ · อายุ · มีรหัสเคลม · ผูก lab · รอบตรวจ</div>
+    <div class="c done">เก็บ hn + free_rule_ids ใน PHP session</div>
+    <div class="c todo">อ่าน Package สด / เทียบกับรายการจาก Web สิทธิ / สั่ง lab</div>
+  </div>
+  <div><div class="c done"><span class="n">11</span><code>Slots::month</code> ช่วง พรุ่งนี้ ถึง booking_months</div></div>
+  <div>
+    <div class="c done"><span class="n">14</span>ประเมินสิทธิ์ใหม่ ณ วันนัด (อายุ ณ วันรับบริการ)</div>
+    <div class="c done"><span class="n">15</span><code>GET_LOCK</code> ต่อ HN → transaction: <code>booked &lt; capacity</code></div>
+    <div class="c todo"><span class="n">16</span><code>Hosxp::writeAppointment</code> คืน null (<code>oapp_write_enabled</code> = false)</div>
+  </div>
+  <div><div class="c todo">เปิด visit · ลงทะเบียน checkup · ปิดสถานะนัด</div></div>
+
+  <!-- ฐานระบบตู้ -->
+  <div class="lane">ฐานระบบตู้<small>ตาราง checkup_* (ฐานเดียวกับ HOSxP)</small></div>
+  <div class="pre-col">
+    <div class="c done"><span class="rw w">W</span><code>checkup_rule</code> (package_id = ckup_prog_id, prog_detail_id = ckup_prog_detail_id) · <code>checkup_rule_lab</code></div>
+    <div class="c done"><span class="rw w">W</span><code>opd_queue_schedule</code> / <code>opd_qs_slot</code> (HOSxP, write_test_databases) · <code>checkup_setting</code></div>
+    <div class="c part"><span class="rw w">W</span><code>checkup_hosxp_pkg_write</code> (log การแก้ Package)</div>
+  </div>
+  <div><div class="c done"><span class="rw r">R</span><code>checkup_right_map</code> hipdata_code → right_group</div></div>
+  <div>
+    <div class="c done"><span class="rw r">R</span><code>checkup_setting</code>.checkup_departments</div>
+    <div class="c done"><span class="rw r">R</span><code>checkup_rule</code> + <code>checkup_rule_lab</code></div>
+    <div class="c done"><span class="rw r">R</span><code>checkup_booking</code> นัดเดิม · <code>checkup_extra</code></div>
+  </div>
+  <div><div class="c done"><span class="rw r">R</span><code>opd_qs_slot</code> นับคิวว่าง + <code>checkup_slot_closed</code></div></div>
+  <div>
+    <div class="c done"><span class="rw w">W</span><b>นัดหมาย</b> จองคิว <code>opd_qs_slot</code> (slot_register = Y เมื่อยังว่าง) · <code>checkup_booking</code> slot_date / slot_period / status = BOOKED</div>
+    <div class="c done"><span class="rw w">W</span><b>check up</b> <code>checkup_booking.items</code> (JSON รายการตรวจ) แถวเดียวกัน</div>
+  </div>
+  <div><div class="c todo"><span class="rw w">W</span><code>checkup_booking</code>.status = VISITED + vn (ยังไม่มีคอลัมน์ vn ไม่มีโค้ดตั้ง VISITED)</div></div>
+
+  <!-- HOSxP -->
+  <div class="lane">HOSxP<small>ตารางหลัก</small></div>
+  <div class="pre-col">
+    <div class="c done"><span class="rw r">R</span><code>ckup_prog</code> → <code>ckup_prog_detail</code> · <code>lab_items</code> · <code>lab_items_sub_group</code> · <code>xray_items</code> · <code>nondrugitems</code> · <code>holiday</code></div>
+    <div class="c part"><span class="rw w">W</span><code>ckup_prog</code> / <code>ckup_prog_detail</code> / <code>oapp</code> เฉพาะฐานใน <code>write_test_databases</code> (hosxp4_test)</div>
+  </div>
+  <div><div class="c done"><span class="rw r">R</span><code>patient</code> LEFT JOIN <code>pttype</code> (cid, ยังมีชีวิต, สูงสุด 2 แถว)</div></div>
+  <div>
+    <div class="c done"><span class="rw r">R</span>รอบตรวจ <code>lab_head</code> ⨝ <code>lab_order</code> ⨝ <code>ovst</code> (main_dep ∈ แผนกตรวจสุขภาพ)</div>
+    <div class="c part">ตู้ไม่อ่าน <code>ckup_prog</code> ตอนใช้งาน (ไม่ดู ckup_prog_active)</div>
+    <div class="c todo"><code>ckup_entitle_rule</code> ไม่ได้ใช้</div>
+  </div>
+  <div><div class="c part">Slot ไม่ผูกคลินิก HOSxP (ไม่มีคอลัมน์คลินิก)</div></div>
+  <div>
+    <div class="c done"><span class="rw r">R</span><code>patient</code> · <code>lab_head</code> (ประเมินใหม่)</div>
+    <div class="c todo"><span class="rw w">W</span><code>oapp</code> นัดหมาย · รอทีม HOSxP อนุมัติ</div>
+    <div class="c todo"><span class="rw w">W</span>ข้อมูล checkup ฝั่ง HOSxP (นัด lab / <code>ckup_ovst</code>)</div>
+  </div>
+  <div>
+    <div class="c todo"><span class="rw w">W</span><code>ovst</code> เปิด visit (ต้อง main_dep ในแผนกตรวจสุขภาพ)</div>
+    <div class="c todo"><span class="rw w">W</span><code>ckup_ovst</code> · <code>lab_head</code>/<code>lab_order</code> สั่ง lab</div>
+  </div>
+
+  <!-- Web สิทธิ -->
+  <div class="lane">Web สิทธิ<small>สปสช.</small></div>
+  <div class="pre-col"></div>
+  <div><div class="c todo">ตรวจสิทธิ์ออนไลน์ · ช่องเสียบใน <code>Rights.php</code> (source = NHSO) ยังไม่มีโค้ด</div></div>
+  <div><div class="c todo">รายการตรวจตามสิทธิ์จาก Web (ถ้ามี) ยังไม่มีการจับคู่</div></div>
+  <div></div>
+  <div></div>
+  <div><div class="c todo">Authen code วันรับบริการ (ยังไม่ยืนยันว่าต้องใช้)</div></div>
+</div>
+</div>
+
+<div class="note"><b>ข้อสังเกตสำคัญ:</b> การ "map รายการใน Package" เกิด <b>ตอนเจ้าหน้าที่ตั้งเงื่อนไข</b> ไม่ใช่ตอนคนไข้เสียบบัตร ตู้อ่านแค่ <code>checkup_rule</code> ที่ผูก <code>prog_detail_id</code> ไว้ ถ้ารายการถูกลบออกจาก Package หรือปิด Package ใน HOSxP ตู้ยังแสดงตามกฎเดิม</div>
+
+<h2>2 ส่วนที่ขั้น 4 ต้องเก็บ</h2>
+<table>
+  <tr><th>ส่วน</th><th>ฝั่งระบบตู้</th><th>สถานะ</th><th>ฝั่ง HOSxP</th><th>สถานะ</th></tr>
+  <tr><td><b>นัดหมาย</b> ข้อมูลการนัด + slot</td><td><code>checkup_booking</code> (hn, slot_date, slot_period, right_group, status) + คิว HOSxP <code>opd_qs_slot</code> (<code>qs_slot_id</code>)</td><td class="mid"><span class="tag t-done">มีแล้ว</span></td><td><code>oapp</code> (+ <code>checkup_booking.oapp_id</code>)</td><td class="mid"><span class="tag t-todo">รออนุมัติ</span></td></tr>
+  <tr><td><b>check up</b> รายการตรวจ + วันที่จะมาตรวจ</td><td><code>checkup_booking.items</code> JSON (rule_id, item_code, item_name, free, price, need_fasting, prep_note) แถวเดียวกับนัด</td><td class="mid"><span class="tag t-done">มีแล้ว</span></td><td>นัด lab ล่วงหน้า / <code>ckup_ovst</code> (ต้องมี vn)</td><td class="mid"><span class="tag t-todo">ยังไม่มี</span></td></tr>
+</table>
+
+<h2>สรุปตารางที่อ่าน/เขียน</h2>
+<table>
+  <tr><th>ตาราง</th><th>ฝั่ง</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>ตั้งค่า (staff)</th></tr>
+  <tr><td><code>patient</code>, <code>pttype</code></td><td>HOSxP</td><td class="mid"><span class="rw r">R</span></td><td></td><td></td><td class="mid"><span class="rw r">R</span></td><td></td><td></td></tr>
+  <tr><td><code>lab_head</code>, <code>lab_order</code></td><td>HOSxP</td><td></td><td class="mid"><span class="rw r">R</span> รอบตรวจ</td><td></td><td class="mid"><span class="rw r">R</span></td><td class="mid"><span class="tag t-todo">W สั่ง lab</span></td><td></td></tr>
+  <tr><td><code>ovst</code></td><td>HOSxP</td><td></td><td class="mid"><span class="rw r">R</span> main_dep</td><td></td><td class="mid"><span class="rw r">R</span></td><td class="mid"><span class="tag t-todo">W เปิด visit</span></td><td></td></tr>
+  <tr><td><code>holiday</code></td><td>HOSxP</td><td></td><td></td><td></td><td></td><td></td><td class="mid"><span class="rw r">R</span></td></tr>
+  <tr><td><code>ckup_prog</code>, <code>ckup_prog_detail</code></td><td>HOSxP</td><td></td><td class="mid">ตู้ไม่อ่าน</td><td></td><td></td><td></td><td class="mid"><span class="rw r">R</span> · <span class="tag t-part">W ฐานทดสอบ</span></td></tr>
+  <tr><td><code>lab_items</code>, <code>lab_items_sub_group</code>, <code>xray_items</code>, <code>nondrugitems</code></td><td>HOSxP</td><td></td><td></td><td></td><td></td><td></td><td class="mid"><span class="rw r">R</span></td></tr>
+  <tr><td><code>oapp</code></td><td>HOSxP</td><td></td><td></td><td></td><td class="mid"><span class="tag t-todo">W ปิดอยู่</span></td><td></td><td class="mid"><span class="tag t-part">W ฐานทดสอบ</span></td></tr>
+  <tr><td><code>ckup_ovst</code></td><td>HOSxP</td><td></td><td></td><td></td><td></td><td class="mid"><span class="tag t-todo">W</span></td><td></td></tr>
+  <tr><td><code>ckup_entitle_rule</code></td><td>HOSxP</td><td></td><td class="mid">ไม่ได้ใช้</td><td></td><td></td><td></td><td></td></tr>
+  <tr><td><code>checkup_right_map</code></td><td>ระบบตู้</td><td class="mid"><span class="rw r">R</span></td><td></td><td></td><td class="mid"><span class="rw r">R</span></td><td></td><td></td></tr>
+  <tr><td><code>checkup_setting</code></td><td>ระบบตู้</td><td></td><td class="mid"><span class="rw r">R</span></td><td></td><td class="mid"><span class="rw r">R</span></td><td></td><td class="mid"><span class="rw r">R</span><span class="rw w">W</span></td></tr>
+  <tr><td><code>checkup_rule</code>, <code>checkup_rule_lab</code></td><td>ระบบตู้</td><td></td><td class="mid"><span class="rw r">R</span></td><td></td><td class="mid"><span class="rw r">R</span></td><td></td><td class="mid"><span class="rw r">R</span><span class="rw w">W</span></td></tr>
+  <tr><td><code>checkup_extra</code></td><td>ระบบตู้</td><td></td><td class="mid"><span class="rw r">R</span></td><td></td><td class="mid"><span class="rw r">R</span></td><td></td><td></td></tr>
+  <tr><td><code>opd_qs_slot</code> + <code>opd_queue_schedule</code></td><td>HOSxP</td><td></td><td></td><td class="mid"><span class="rw r">R</span></td><td class="mid"><span class="rw w">W</span> จองคิว</td><td></td><td class="mid"><span class="rw r">R</span><span class="rw w">W</span></td></tr>
+  <tr><td><code>checkup_booking</code></td><td>ระบบตู้</td><td></td><td class="mid"><span class="rw r">R</span> นัดเดิม</td><td class="mid"><span class="rw r">R</span> นับ</td><td class="mid"><span class="rw w">W</span> INSERT</td><td class="mid"><span class="tag t-todo">W VISITED</span></td><td class="mid"><span class="rw r">R</span><span class="rw w">W</span> ยกเลิก</td></tr>
+  <tr><td><code>checkup_hosxp_pkg_write</code></td><td>ระบบตู้</td><td></td><td></td><td></td><td></td><td></td><td class="mid"><span class="rw w">W</span> log</td></tr>
+</table>
+
+<h2>จุดที่ยังขาด / ต้องตัดสินใจ</h2>
+<div class="grid2">
+  <div class="box">
+    <h3>สิทธิ์และ Package</h3>
+    <ol>
+      <li><b>Web สิทธิ</b> ใช้บริการไหน เรียกจากเซิร์ฟเวอร์หรือ agent บนตู้ token อยู่ที่ไหน ผลแปลงเป็น right_group อย่างไร Web ล่มแล้วทำอย่างไร</li>
+      <li><b>รายการตรวจจาก Web</b> ถ้า Web ส่งรายการมา ใช้รหัสอะไรจับคู่กับรายการใน Package และถ้าขัดกับ <code>checkup_rule</code> ใครชนะ</li>
+      <li><b>กลุ่มสิทธิ์ ↔ Package</b> ตอนนี้ไม่มี "สิทธิ์ X ใช้ Package Y" สิทธิ์อยู่ที่กฎรายแถว · จะคงแบบเดิม หรือเพิ่มตารางแมปแล้วให้ตู้อ่าน <code>ckup_prog_detail</code> สด</li>
+      <li><b><code>checkup_rule</code> หรือ <code>ckup_entitle_rule</code></b> ต้องดูโครงสร้างจริงของ ckup_entitle_rule ก่อน และเลือกแหล่งเดียว (ตู้กับเคลมต้องใช้ฟังก์ชันเดียว)</li>
+      <li><b>Package เปลี่ยน กฎไม่ตาม</b> ตู้ไม่ดู ckup_prog_active / รายการที่ถูกลบ จะซ่อนหรือเตือนที่หน้าเจ้าหน้าที่</li>
+    </ol>
+  </div>
+  <div class="box">
+    <h3>การเขียนลง HOSxP</h3>
+    <ol start="6">
+      <li><b>สั่ง lab ตอนไหน</b> ตอนจอง (นัด lab ล่วงหน้า) หรือวันมาตรวจ (สั่งใน visit)</li>
+      <li><b>oapp</b> รออนุมัติ + ต้องกำหนดคลินิก/แผนก vn ที่ผูก app_cause และ note · <code>writeAppointment</code> ยังเป็นตัวว่าง (เปิด flag แล้ว error หลังจองสำเร็จ)</li>
+      <li><b>ข้อมูล check up</b> ยังเป็น JSON ใน checkup_booking.items จะแยกเป็นตารางรายการหรือไม่</li>
+      <li><b>เปิด visit ที่ตู้</b> สร้าง ovst ควรผ่านช่องทางที่ HOSxP รองรับ ต้อง main_dep ในแผนกตรวจสุขภาพ (ไม่งั้นรอบตรวจ/เคลมไม่นับ) ต้องใช้ Authen code หรือไม่ ลง ckup_ovst + ปิดสถานะนัด</li>
+      <li><b>Slot ต่อคลินิก</b> ตารางคิว HOSxP ของคลินิกเดียวตาม hosxp_slot.clinic ถ้ามีหลายจุดตรวจต้องเพิ่มค่าตั้ง</li>
+    </ol>
+  </div>
+</div>
+
+<footer>แหล่งที่อ่าน: AGENTS.md · README.md · docs/requirements.md · api/routes/kiosk.php · api/lib/{Kiosk,Patients,Rights,Eligibility,Rules,Slots,Booking,Hosxp,HosxpDirect}.php · kiosk/{app,card-reader,api}.js · staff/staff.js · database/001–005*.sql</footer>
+</main>
+</body>
+</html>

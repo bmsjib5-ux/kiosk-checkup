@@ -1,0 +1,4 @@
+# key ตัวจริงของ REST API (ไฟล์ที่ tools/new_api_key.php พิมพ์ออกมา) ห้ามเข้า git
+# โฟลเดอร์นี้อยู่ใต้ api/ ซึ่งเว็บไม่เปิดไฟล์ให้ (router.php / api/.htaccess ส่งทุกคำขอเข้า index.php)
+*
+!.gitignore

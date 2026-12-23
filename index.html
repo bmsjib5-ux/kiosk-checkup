@@ -1,0 +1,12 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <link rel="icon" href="app.ico">
+  <title>ตรวจสุขภาพตามสิทธิ์ · เจ้าหน้าที่</title>
+  <!-- หน้าแรกพาไปหน้าเจ้าหน้าที่ (ใช้ตอนรันบน Apache; php -S ใช้ router.php) ส่งต่อ ?bms-session-id= ด้วย -->
+  <script>location.replace('staff/' + location.search + location.hash);</script>
+  <noscript><meta http-equiv="refresh" content="0; url=staff/"></noscript>
+</head>
+<body><a href="staff/">ไปหน้าเจ้าหน้าที่</a> · <a href="kiosk/">หน้าจอตู้</a></body>
+</html>

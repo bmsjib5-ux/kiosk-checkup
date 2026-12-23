@@ -1,0 +1,117 @@
+:root {
+  --teal: #0E6B63; --teal-dark: #0A4F49; --mint: #E3F1EF;
+  --bg: #F3F6F5; --ink: #10201E; --muted: #4A5A57; --line: #DCE4E1; --line2: #C9D4D1;
+  --warn-bg: #FFF6E5; --warn-line: #F0D9A8; --warn: #6B4300; --amber: #C07A00;
+  --off: #F0F2F1; --off-ink: #6B7471;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: #2B3533; font-family: 'IBM Plex Sans Thai', Tahoma, sans-serif; color: var(--ink); }
+button { font-family: inherit; }
+
+.kiosk { width: 720px; height: 1280px; max-height: 100vh; margin: 0 auto; background: var(--bg); display: flex; flex-direction: column; overflow: hidden; }
+@media (max-height: 1280px) { .kiosk { height: 100vh; } }
+
+.topbar { background: var(--teal); color: #fff; padding: 24px 40px; display: flex; justify-content: space-between; align-items: center; }
+.hosp { font-size: 16px; opacity: .9; }
+.title { font-size: 28px; font-weight: 700; }
+.clock { font-size: 18px; font-weight: 500; }
+
+.steps { list-style: none; display: flex; gap: 8px; margin: 0; padding: 20px 40px 0; }
+.steps li { flex: 1; font-size: 15px; color: var(--muted); padding-top: 14px; border-top: 6px solid var(--line2); border-radius: 3px; }
+.steps li.done { border-top-color: var(--teal); }
+.steps li.current { border-top-color: var(--teal); color: var(--teal); font-weight: 600; }
+
+.content { flex: 1; overflow: auto; padding: 24px 40px; display: flex; flex-direction: column; gap: 22px; }
+.footer { padding: 20px 40px 36px; background: #fff; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
+.footer:empty { display: none; }
+.row { display: flex; gap: 16px; }
+
+.btn { display: flex; align-items: center; justify-content: center; gap: 12px; min-height: 84px; border-radius: 18px; font-size: 23px; font-weight: 600; cursor: pointer; border: 2px solid var(--line2); background: #fff; color: var(--ink); padding: 0 24px; }
+.btn.primary { background: var(--teal); border-color: var(--teal); color: #fff; flex: 1; }
+.btn.primary:disabled { background: #9AA6A3; border-color: #9AA6A3; cursor: not-allowed; }
+.btn.small { min-height: 72px; font-size: 18px; font-weight: 500; }
+.btn:focus-visible { outline: 4px solid #F0B44C; outline-offset: 2px; }
+
+h1 { margin: 0; font-size: 40px; line-height: 1.3; }
+h2 { margin: 0; font-size: 22px; }
+.lead { margin: 0; font-size: 21px; line-height: 1.6; color: var(--muted); }
+.center { text-align: center; align-items: center; justify-content: center; }
+
+.card { background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 20px 24px; display: flex; flex-direction: column; gap: 8px; }
+.name { font-size: 26px; font-weight: 700; }
+.chip { display: flex; align-items: center; gap: 10px; background: var(--mint); color: var(--teal-dark); border-radius: 12px; padding: 10px 14px; font-size: 17px; font-weight: 500; }
+.pill { font-size: 16px; font-weight: 700; color: var(--teal-dark); background: var(--mint); padding: 4px 12px; border-radius: 999px; white-space: nowrap; }
+
+.section { display: flex; flex-direction: column; gap: 10px; }
+.item { display: flex; align-items: center; gap: 16px; min-height: 72px; padding: 10px 18px; background: #fff; border: 2px solid var(--line); border-radius: 14px; cursor: pointer; }
+.item.on { border-color: var(--teal); }
+.item input { width: 28px; height: 28px; margin: 0; accent-color: var(--teal); flex-shrink: 0; }
+.item .t { font-size: 20px; font-weight: 600; }
+.item .s { font-size: 16px; color: var(--muted); }
+.item.wait { background: var(--warn-bg); border: 1px solid var(--warn-line); cursor: default; }
+.item.wait .s { color: var(--warn); }
+.empty { font-size: 18px; color: var(--muted); background: #fff; border: 1px dashed var(--line2); border-radius: 14px; padding: 16px 18px; }
+
+.warn { display: flex; gap: 10px; background: var(--warn-bg); color: var(--warn); border-radius: 12px; padding: 12px 14px; font-size: 16px; line-height: 1.5; }
+
+.cal-head { display: flex; justify-content: space-between; align-items: center; }
+.icon-btn { width: 72px; height: 72px; border-radius: 12px; border: 1px solid var(--line); background: #fff; font-size: 24px; cursor: pointer; }
+.icon-btn:disabled { opacity: .35; cursor: not-allowed; }
+.grid7 { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 8px; }
+.dow { text-align: center; font-size: 16px; font-weight: 600; color: var(--muted); }
+.day { height: 72px; border-radius: 12px; border: 2px solid var(--line); background: #fff; font-size: 20px; font-weight: 600; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; padding: 0; color: var(--ink); }
+.day:disabled { background: var(--off); color: #8A9592; cursor: not-allowed; }
+.day.sel { background: var(--teal); border-color: var(--teal); color: #fff; }
+.dot { width: 8px; height: 8px; border-radius: 4px; background: var(--teal); }
+.dot.few { background: var(--amber); } .dot.off { background: #9AA6A3; } .day.sel .dot { background: #fff; }
+.legend { display: flex; flex-wrap: wrap; gap: 18px; font-size: 15px; }
+.legend span { display: inline-flex; align-items: center; gap: 6px; }
+
+.grid2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.slot { height: 76px; border-radius: 14px; border: 2px solid var(--line); background: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; }
+.slot .tm { font-size: 21px; font-weight: 700; }
+.slot .lf { font-size: 15px; color: var(--teal-dark); }
+.slot.few .lf { color: #8A5300; }
+.slot:disabled { background: var(--off); cursor: not-allowed; } .slot:disabled .lf { color: var(--off-ink); }
+.slot.sel { background: var(--mint); border-color: var(--teal); }
+
+.slip-top { display: flex; justify-content: space-between; gap: 16px; padding-bottom: 16px; border-bottom: 1px dashed var(--line2); }
+.slip-line { display: flex; justify-content: space-between; font-size: 19px; }
+.big { font-size: 24px; font-weight: 700; }
+.done-mark { width: 120px; height: 120px; border-radius: 60px; background: var(--teal); display: flex; align-items: center; justify-content: center; }
+
+.demo { position: fixed; left: 16px; top: 16px; background: #fff; border-radius: 12px; padding: 12px; font-size: 14px; box-shadow: 0 6px 20px rgba(0,0,0,.25); display: flex; flex-direction: column; gap: 6px; max-width: 260px; }
+.demo:not([open]) { padding: 8px 12px; opacity: .85; }
+.demo summary { font-weight: 600; cursor: pointer; }
+.demo button { font-family: inherit; font-size: 13px; padding: 8px; text-align: left; border: 1px solid var(--line2); border-radius: 8px; background: var(--bg); cursor: pointer; }
+.demo button:hover { border-color: var(--teal); }
+
+/* แป้นกรอกเลขบัตร (ปุ่มสูง 88px สำหรับนิ้ว) */
+.cid-display { font-size: 40px; font-weight: 700; letter-spacing: 4px; background: #fff; border: 2px solid var(--line2); border-radius: 16px; padding: 14px 24px; font-variant-numeric: tabular-nums; }
+.keypad { display: grid; grid-template-columns: repeat(3, 150px); gap: 14px; }
+.key { height: 88px; border-radius: 18px; border: 2px solid var(--line2); background: #fff; font-family: inherit; font-size: 34px; font-weight: 600; color: var(--ink); cursor: pointer; }
+.key.fn { font-size: 22px; background: var(--off); }
+.key:active { background: var(--mint); border-color: var(--teal); }
+.key:focus-visible { outline: 4px solid #F0B44C; outline-offset: 2px; }
+
+/* ข้อผิดพลาด */
+.errbox { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; background: #FEF3F2; color: #B42318; border: 1px solid #F3C7C2; border-radius: 12px; padding: 14px 16px; font-size: 19px; line-height: 1.5; text-align: left; }
+.err-mark { width: 120px; height: 120px; border-radius: 60px; background: #B42318; color: #fff; font-size: 72px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+.spinner { width: 72px; height: 72px; border-radius: 50%; border: 8px solid var(--mint); border-top-color: var(--teal); animation: spin 1s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.s { font-size: 16px; color: var(--muted); }
+
+/* ใบนัด: พิมพ์เฉพาะ #slip บนกระดาษ 80mm */
+.slip-print { display: none; }
+@media print {
+  @page { size: 80mm auto; margin: 3mm; }
+  body { background: #fff; }
+  .kiosk, .demo { display: none !important; }
+  .slip-print { display: block; width: 72mm; font-family: 'IBM Plex Sans Thai', Tahoma, sans-serif; font-size: 11pt; line-height: 1.45; color: #000; }
+  .slip-print hr { border: 0; border-top: 1px dashed #000; margin: 6px 0; }
+  .sl-h { font-weight: 700; text-align: center; }
+  .sl-t { font-size: 14pt; font-weight: 700; text-align: center; }
+  .sl-no { text-align: center; }
+  .sl-date { font-size: 13pt; font-weight: 700; }
+  .sl-line { display: flex; justify-content: space-between; gap: 8px; }
+}
