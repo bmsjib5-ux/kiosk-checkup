@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>คู่มือใช้งาน · ตรวจสุขภาพตามสิทธิ์</title>
+  <link rel="icon" type="image/svg+xml" href="../icon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body class="guide-page">
+<!-- แท็บ "คู่มือใช้งาน" (staff/guidetab.js) ดึง #guide ไปแสดง · แก้ข้อความที่ไฟล์นี้ แล้วรัน python tools/guide_docs.py ให้ฉบับใน docs/ ตรงกัน -->
+<header class="g-cover"><h1>คู่มือใช้งาน ระบบตรวจสุขภาพตามสิทธิ์</h1><p>สำหรับเจ้าหน้าที่ · ฉบับวันที่ 23 ธันวาคม 2569</p></header>
+<div class="guide" id="guide">
+<nav class="g-nav" aria-label="หัวข้อคู่มือ"><a href="#g-start">เริ่มใช้งาน</a><a href="#g-pkg">1 ตั้งค่า Package</a><a href="#g-map">2 Map รหัส สปสช.</a><a href="#g-slot">3 Slot นัด</a><a href="#g-test">4 ทดสอบ Package</a><a href="#g-reg">5 ทะเบียนนัด</a><a href="#g-faq">ปัญหาที่พบบ่อย</a></nav>
+<section id="g-start"><h2>เริ่มใช้งาน</h2>
+<p>ตั้งระบบครั้งแรก ให้ทำทีละเมนูตามลำดับนี้ ข้อ 1 ถึง 3 ต้องเสร็จก่อน จึงจะมีข้อมูลให้ทดสอบและมีคิวให้นัด</p>
+<ol class="g-flow"><li><b>ตั้งค่า Package</b><span>บอกระบบว่าใครตรวจอะไรได้ฟรี</span></li><li><b>Map รหัส สปสช.</b><span>จับคู่รายการตรวจกับรหัสเบิก</span></li><li><b>Slot นัด</b><span>เปิดวันและจำนวนคิว</span></li><li><b>ทดสอบ Package</b><span>ลองถาม สปสช. ว่าเบิกได้ไหม</span></li><li><b>ทะเบียนนัด</b><span>ดูว่าใครนัดไว้วันไหน</span></li></ol>
+<p class="g-tip">เลขวงกลมสีแดงในขั้นตอนตรงกับเลขในภาพ กดที่ภาพเพื่อดูขนาดใหญ่</p>
+<p>หน้าจอตู้ยังปิดไว้ ตอนนี้ใช้ได้เฉพาะส่วนตั้งค่าของเจ้าหน้าที่ เมื่อเปิดตู้แล้ว ตู้จะใช้เงื่อนไขที่ตั้งไว้ที่นี่</p>
+<h3>เข้าสู่ระบบ</h3>
+<div class="g-task g-tall"><figure><a href="img/login.jpg" target="_blank" title="กดเพื่อดูภาพใหญ่"><img src="img/login.jpg" width="474" height="664" alt="หน้าเข้าสู่ระบบ"></a><figcaption>ภาพที่ 1 หน้าเข้าสู่ระบบ</figcaption></figure><div class="g-do">
+<ol class="g-steps">
+<li>เปิดโปรแกรมนี้จากเมนูใน HOSxP ระบบจะเข้าให้เอง</li>
+<li>ถ้าเปิดเอง ให้คัดลอก bms-session-id หรือลิงก์จาก HOSxP มาวางในช่องแรก แล้วกด <b>เชื่อมต่อด้วย BMS Session</b></li>
+<li>ดูชื่อฐานข้อมูลที่มุมขวาบน ถ้าไม่ใช่ฐานที่ต้องการ อย่าเพิ่งแก้อะไร ให้ออกแล้วเข้าใหม่จาก HOSxP ที่ถูกฐาน</li>
+</ol>
+<p>ช่องชื่อผู้ใช้กับรหัสผ่านด้านล่างเป็นของผู้ดูแลระบบ เข้าด้วยวิธีนี้จะเปิดเมนูที่ต้องอ่านข้อมูล HOSxP ไม่ได้</p>
+<p class="g-tip">ช่องตัวเลือกทุกช่องพิมพ์ค้นหาได้ เช่น คลิกช่องคลินิกแล้วพิมพ์คำว่า ตรวจสุขภาพ</p>
+<p class="g-tip">ช่องวันที่บางเครื่องแสดงเป็น เดือน/วัน/ปี ค.ศ. ให้กดรูปปฏิทินแล้วเลือกวัน จะไม่สลับวันกับเดือน</p>
+</div></div>
+</section>
+<section id="g-pkg" class="g-chap">
+<div class="g-head"><h2><span class="g-no">1</span>ตั้งค่า Package</h2><button type="button" class="btn sm g-go" data-goto="pkg">เปิดเมนูนี้</button></div>
+<p>รายชื่อ Package และรายการตรวจดึงมาจาก HOSxP ส่วนเงื่อนไขว่าใครตรวจฟรีได้ ตั้งที่เมนูนี้</p>
+<h3>หา Package ที่จะตั้งค่า</h3>
+<div class="g-task"><figure><a href="img/plist.jpg" target="_blank" title="กดเพื่อดูภาพใหญ่"><img src="img/plist.jpg" width="1266" height="859" alt="หน้ารวม Package"></a><figcaption>ภาพที่ 2 หน้ารวม Package</figcaption></figure><div class="g-do">
+<ol class="g-steps">
+<li>พิมพ์ชื่อ Package หรือชื่อรายการตรวจในช่อง <span class="g-n">1</span></li>
+<li>ถ้ายังเหลือเยอะ เลือกสิทธิ์ที่ช่อง <span class="g-n">3</span> หรือติ๊ก "เฉพาะที่ตั้งกฎแล้ว" ที่ <span class="g-n">4</span></li>
+<li>คลิกการ์ด <span class="g-n">8</span> เพื่อเปิด Package นั้น</li>
+</ol>
+<p>ปุ่มอื่นในหน้านี้</p>
+<ul>
+<li><span class="g-n">2</span> สลับดูเป็นการ์ดหรือเป็นแถว</li>
+<li><span class="g-n">4</span> ช่อง "แสดงที่ปิดใช้" จะเรียก Package ที่เลิกใช้แล้วกลับมาแสดง</li>
+<li><span class="g-n">5</span> เช็กประวัติ <span class="g-n">6</span> ทดลองกับผู้ป่วย และ <span class="g-n">7</span> สร้าง Package ใหม่ มีวิธีทำอยู่ท้ายบทนี้</li>
+</ul>
+<p class="g-tip">ป้ายสีเหลืองบนการ์ดบอกว่ายังเหลือกี่รายการที่ไม่มีเงื่อนไข</p>
+</div></div>
+<h3>ปุ่มในหน้า Package</h3>
+<div class="g-task"><figure><a href="img/pdetail.jpg" target="_blank" title="กดเพื่อดูภาพใหญ่"><img src="img/pdetail.jpg" width="1266" height="733" alt="หน้า Package หลังคลิกการ์ด"></a><figcaption>ภาพที่ 3 หน้า Package หลังคลิกการ์ด</figcaption></figure><div class="g-do">
+<ul>
+<li><span class="g-n">1</span> แก้ชื่อ ปี และราคา</li>
+<li><span class="g-n">2</span> เพิ่มรายการตรวจ</li>
+<li><span class="g-n">3</span> เพิ่มเงื่อนไขที่ใช้กับทั้ง Package</li>
+<li><span class="g-n">4</span> แก้เงื่อนไขเดิม</li>
+<li><span class="g-n">5</span> ซ่อนเงื่อนไขที่ใส่ผิด กด "แสดง" เพื่อเอากลับ</li>
+<li><span class="g-n">6</span> ลบเงื่อนไขถาวร</li>
+</ul>
+<p>เลื่อนลงไปอีกจะเจอส่วนที่ 3 รายการใน Package กด "‹ ทั้งหมด" ด้านบนเพื่อกลับหน้ารวม</p>
+</div></div>
+<h3>ตั้งเงื่อนไขครั้งเดียวใช้ทั้ง Package</h3>
+<p>ใช้เมื่อทุกรายการมีเงื่อนไขเหมือนกัน ถ้า Package นี้ใช้กับหลายสิทธิ์ ให้ทำซ้ำทีละสิทธิ์</p>
+<div class="g-task"><figure><a href="img/pcond.jpg" target="_blank" title="กดเพื่อดูภาพใหญ่"><img src="img/pcond.jpg" width="870" height="796" alt="ตัวอย่าง: สิทธิ์ UC อายุ 35 ถึง 59 ปี ตรวจได้ทุก 12 เดือน"></a><figcaption>ภาพที่ 4 ตัวอย่าง: สิทธิ์ UC อายุ 35 ถึง 59 ปี ตรวจได้ทุก 12 เดือน</figcaption></figure><div class="g-do">
+<ol class="g-steps">
+<li>ในหน้า Package กด <b>+ เงื่อนไข Package</b></li>
+<li>เลือกสิทธิ์ที่ <span class="g-n">1</span> และกลุ่มของ สปสช. ที่ <span class="g-n">2</span> ถ้าไม่จำกัดกลุ่มให้เลือก "ทุกกลุ่ม"</li>
+<li>เลือกเพศที่ <span class="g-n">3</span> และใส่อายุที่ <span class="g-n">4</span> ช่องอายุสูงสุดเว้นว่างได้ถ้าไม่จำกัด</li>
+<li>เลือกว่าตรวจซ้ำได้เมื่อไรที่ <span class="g-n">5</span> แล้วใส่ตัวเลขในช่องถัดไป</li>
+<li>ใส่รหัสเคลมที่ <span class="g-n">6</span> ถ้าเว้นว่าง รายการจะไม่ขึ้นที่ตู้</li>
+<li>ใส่วันเริ่มใช้ที่ <span class="g-n">8</span> ส่วนวันสิ้นสุด <span class="g-n">9</span> เว้นว่างไว้ถ้ายังไม่มีกำหนด</li>
+<li>กด <b>บันทึก</b> <span class="g-n">10</span></li>
+</ol>
+<p>กองทุนผู้จ่าย <span class="g-n">7</span> ช่องทางส่งเคลม และอัตราจ่าย เว้นว่างได้</p>
+</div></div>
+<div class="g-scroll"><table><thead><tr><th scope="col">ช่อง "วิธีนับรอบตรวจ"</th><th scope="col">ตัวอย่าง</th></tr></thead><tbody>
+<tr><td>ทุก N เดือน (นับจากวันตรวจครั้งก่อน)</td><td>ใส่ 12 ถ้าตรวจ 10 มี.ค. 2570 จะตรวจฟรีได้อีกตั้งแต่ 10 มี.ค. 2571</td></tr>
+<tr><td>ทุก N ปีงบประมาณ</td><td>ใส่ 1 ถ้าตรวจ 10 มี.ค. 2570 จะตรวจฟรีได้อีกตั้งแต่ 1 ต.ค. 2570</td></tr>
+<tr><td>ตรวจได้ครั้งเดียว</td><td>เคยตรวจแล้วจะไม่ได้ฟรีอีก</td></tr>
+</tbody></table></div>
+<ul>
+<li>อายุนับ ณ วันที่มารับบริการ ถ้าเกณฑ์กำหนดเป็นปีเกิด ให้ใส่ช่อง "เกิดก่อน พ.ศ." แทนอายุ</li>
+<li>ติ๊ก "ต้องงดน้ำงดอาหาร" และพิมพ์คำแนะนำเตรียมตัว ถ้าต้องการให้ผู้ป่วยเห็นที่ตู้และในใบนัด</li>
+<li>ช่องอ้างอิงประกาศ ใส่ไว้ว่าเกณฑ์นี้มาจากประกาศฉบับไหน จะได้ย้อนกลับมาตรวจได้</li>
+</ul>
+<p class="g-warn"><b>ระวัง</b> เงื่อนไขทั้ง Package มีผลกับ Lab และ Lab Group เท่านั้น รายการ X-Ray และค่าบริการต้องตั้งเงื่อนไขที่ตัวรายการเอง</p>
+<h3>ตั้งเงื่อนไขเฉพาะบางรายการ</h3>
+<p>ใช้เมื่อรายการหนึ่งมีเกณฑ์ต่างจากรายการอื่น ระบบจะยึดเงื่อนไขของรายการนั้นก่อนเงื่อนไขทั้ง Package</p>
+<div class="g-task"><figure><a href="img/pitem.jpg" target="_blank" title="กดเพื่อดูภาพใหญ่"><img src="img/pitem.jpg" width="1210" height="618" alt="FBS มีเงื่อนไขของตัวเอง ส่วน Uric Acid ใช้ของทั้ง Package"></a><figcaption>ภาพที่ 5 FBS มีเงื่อนไขของตัวเอง ส่วน Uric Acid ใช้ของทั้ง Package</figcaption></figure><div class="g-do">
+<ol class="g-steps">
+<li>ในหน้า Package เลื่อนลงไปหารายการที่ต้องการ</li>
+<li>กด <b>+ เงื่อนไข</b> <span class="g-n">1</span> แล้วทำตามฟอร์มในภาพถัดไป</li>
+</ol>
+<ul>
+<li><span class="g-n">3</span> แก้เงื่อนไขของรายการ</li>
+<li><span class="g-n">4</span> ซ่อนเงื่อนไขที่ใส่ผิด</li>
+<li><span class="g-n">2</span> ลบรายการนี้ออกจาก Package ใน HOSxP</li>
+</ul>
+<p class="g-warn"><b>ระวัง</b> ลบรายการแล้ว เงื่อนไขของรายการนั้นยังมีผลอยู่ โดยย้ายไปอยู่ส่วน "ยังไม่ผูก" ถ้าไม่ใช้แล้วให้กดเลิกใช้หรือซ่อนเงื่อนไขก่อนลบรายการ</p>
+</div></div>
+<div class="g-task g-gap"><figure><a href="img/icond.jpg" target="_blank" title="กดเพื่อดูภาพใหญ่"><img src="img/icond.jpg" width="797" height="854" alt="ฟอร์มเงื่อนไขของรายการ"></a><figcaption>ภาพที่ 6 ฟอร์มเงื่อนไขของรายการ</figcaption></figure><div class="g-do"><ol class="g-steps">
+<li>ดูว่ารายการที่ <span class="g-n">1</span> ถูกต้อง ระบบเลือกมาให้จากปุ่มที่กด</li>
+<li>ใส่รหัสรายการที่ <span class="g-n">2</span> ใช้ได้เฉพาะ A ถึง Z, 0 ถึง 9 และ _ ถ้ารายการนี้อยู่หลาย Package ให้ใช้รหัสเดียวกัน</li>
+<li>ใส่ชื่อที่ <span class="g-n">3</span> ผู้ป่วยจะเห็นชื่อนี้ที่ตู้</li>
+<li>ใส่สิทธิ์ เพศ อายุ และรอบตรวจ ตั้งแต่ <span class="g-n">4</span> ถึง <span class="g-n">5</span> วิธีเดียวกับเงื่อนไขทั้ง Package</li>
+<li>ดู Lab ที่ <span class="g-n">6</span> ระบบใช้รายการเหล่านี้ค้นว่าผู้ป่วยเคยตรวจแล้วหรือยัง กด × เพื่อเอาตัวที่ไม่เกี่ยวออก</li>
+<li>ถ้ามี Lab อื่นที่นับเป็นการตรวจเดียวกัน ค้นแล้วเพิ่มที่ <span class="g-n">7</span></li>
+<li>กด <b>บันทึก</b> <span class="g-n">8</span></li>
+</ol></div></div>
+<h3>เมื่อเกณฑ์เปลี่ยน หรือใส่ผิด</h3>
+<div class="g-scroll"><table><thead><tr><th scope="col">เกิดอะไรขึ้น</th><th scope="col">กดปุ่ม</th><th scope="col">ผล</th></tr></thead><tbody>
+<tr><td>มีประกาศใหม่ เกณฑ์เดิมหมดอายุ</td><td><b>เลิกใช้</b> แล้วเพิ่มเงื่อนไขใหม่</td><td>เลือกวันสุดท้ายที่ใช้เกณฑ์เดิม รายงานเคลมของวันก่อนหน้านั้นยังนับถูก (ปุ่มนี้มีเฉพาะเงื่อนไขที่ยังไม่ใส่วันสิ้นสุด)</td></tr>
+<tr><td>ใส่ผิดตั้งแต่แรก</td><td><b>ซ่อน</b></td><td>หายจากตู้และรายงานเคลม กด "แสดง" เพื่อเอากลับ</td></tr>
+<tr><td>ใส่ผิดและไม่ต้องการเก็บไว้</td><td><b>ลบ</b></td><td>หายถาวร รายงานเคลมย้อนหลังจะไม่นับเงื่อนไขนี้ ปุ่มนี้มีเฉพาะเงื่อนไขทั้ง Package</td></tr>
+</tbody></table></div>
+<p class="g-tip">หาเงื่อนไขที่เลิกใช้หรือซ่อนไว้ไม่เจอ ให้ติ๊ก "แสดงที่สิ้นสุดแล้ว" ด้านบนของหน้า Package</p>
+<h3>เพิ่มรายการตรวจเข้า Package</h3>
+<div class="g-task"><figure><a href="img/additem.jpg" target="_blank" title="กดเพื่อดูภาพใหญ่"><img src="img/additem.jpg" width="809" height="752" alt="หน้าต่างเลือกรายการ"></a><figcaption>ภาพที่ 7 หน้าต่างเลือกรายการ</figcaption></figure><div class="g-do">
+<ol class="g-steps">
+<li>ในหน้า Package กด <b>+ เลือกรายการ</b></li>
+<li>เลือกจุดบริการที่ <span class="g-n">1</span></li>
+<li>ติ๊กรายการที่ต้องการใน <span class="g-n">4</span> หรือพิมพ์ค้นที่ <span class="g-n">2</span> ก่อน ถ้าจะเอาทั้งหมดให้ติ๊ก <span class="g-n">3</span></li>
+<li>ถ้ามีรายการของจุดบริการอื่นด้วย กลับไปเปลี่ยนที่ <span class="g-n">1</span> แล้วติ๊กต่อ ของที่เลือกไว้ไม่หาย</li>
+<li>ตรวจรายการที่ <span class="g-n">5</span> ช่องราคาเว้นว่างไว้ถ้าใช้ราคาตาม HOSxP</li>
+<li>กด <b>เพิ่ม … รายการ</b> <span class="g-n">6</span></li>
+</ol>
+<p>รายการที่ขึ้นว่า "มีใน Package แล้ว" จะติ๊กซ้ำไม่ได้</p>
+<p>ถ้ามีช่อง "ผูกจุดบริการกับ Package นี้ และส่ง HL7" ขึ้นมาใต้รายการ ปกติให้ติ๊กไว้</p>
+</div></div>
+<h3>สร้าง Package ใหม่ หรือแก้ข้อมูล</h3>
+<div class="g-task"><figure><a href="img/newpkg.jpg" target="_blank" title="กดเพื่อดูภาพใหญ่"><img src="img/newpkg.jpg" width="870" height="809" alt="ฟอร์มสร้าง Package"></a><figcaption>ภาพที่ 8 ฟอร์มสร้าง Package</figcaption></figure><div class="g-do">
+<ol class="g-steps">
+<li>หน้ารวม กด <b>+ Package ใหม่</b> ถ้าจะแก้ของเดิมให้เปิด Package แล้วกด <b>แก้ไขข้อมูล</b></li>
+<li>ใส่ชื่อที่ <span class="g-n">1</span> และปีงบที่ <span class="g-n">2</span> เช่น 2570</li>
+<li>ถ้าต้องแยกใบ Lab ให้ติ๊ก <span class="g-n">4</span> แล้วเลือกวิธีแยก</li>
+<li>ถ้า Package นี้เฉพาะเพศใดเพศหนึ่ง ให้ติ๊ก <span class="g-n">5</span> แล้วเลือกเพศ</li>
+<li>ใส่ราคาที่ <span class="g-n">6</span> ระบบคำนวณส่วนลดให้ และใส่รหัสค่าใช้จ่ายของ HOSxP ที่ <span class="g-n">7</span></li>
+<li>ถ้าคิดเงินแยกทีละรายการ ให้ติ๊ก <span class="g-n">8</span> แล้วเลือกว่าคิดตอนสั่งหรือตอนรับ Lab/X-Ray</li>
+<li>กด <b>บันทึก</b> <span class="g-n">9</span></li>
+</ol>
+<p>จะเลิกใช้ Package ให้เปิดฟอร์มนี้แล้วติ๊ก "ยกเลิกการใช้" <span class="g-n">3</span></p>
+<p class="g-warn"><b>ระวัง</b> ฟอร์มนี้แก้ข้อมูลใน HOSxP โดยตรง ถ้า Package ขึ้นป้าย "ใช้แล้ว … visit" ให้ถามผู้เกี่ยวข้องก่อนแก้ราคาหรือรายการ</p>
+</div></div>
+<h3>กันไม่ให้ตรวจฟรีซ้ำ</h3>
+<div class="g-task"><figure><a href="img/hist.jpg" target="_blank" title="กดเพื่อดูภาพใหญ่"><img src="img/hist.jpg" width="870" height="552" alt="หน้าต่างเช็กประวัติ"></a><figcaption>ภาพที่ 9 หน้าต่างเช็กประวัติ</figcaption></figure><div class="g-do">
+<ol class="g-steps">
+<li>หน้ารวม Package กด <b>เช็กประวัติ</b></li>
+<li>ติ๊กช่อง <span class="g-n">1</span></li>
+<li>ใส่จำนวนเดือนของผู้ป่วยเบาหวาน ความดัน และคลินิกพิเศษที่ <span class="g-n">2</span></li>
+<li>เลือกที่ <span class="g-n">3</span> ว่าจะนับทุกคลินิกโรคเรื้อรังใน HOSxP หรือเลือกคลินิกเอง</li>
+<li>กด <b>บันทึก</b> <span class="g-n">4</span> ค่านี้ใช้กับทุก Package</li>
+</ol>
+<p>ผู้ป่วยทั่วไปที่มีผลตรวจรายการเดียวกันในปีงบประมาณนี้แล้ว จะตรวจฟรีได้อีกตั้งแต่ 1 ต.ค.</p>
+<p>ผู้ป่วยต้องผ่านทั้งการเช็กประวัติและรอบตรวจในเงื่อนไข จึงจะได้ตรวจฟรี</p>
+</div></div>
+<h3>ลองดูว่าผู้ป่วยจะได้ตรวจอะไรบ้าง</h3>
+<ol class="g-steps">
+<li>กด <b>ทดลองกับผู้ป่วย</b></li>
+<li>ใส่เลขบัตรประชาชนและวันที่จะมาตรวจ แล้วกด <b>ตรวจสอบ</b></li>
+<li>ดูรายการที่ตรวจฟรี และรายการที่ยังไม่ถึงรอบพร้อมเหตุผล</li>
+</ol>
+<p>ผลนี้คิดจากเงื่อนไขที่ตั้งในโปรแกรม ถ้าจะถาม สปสช. ให้ใช้เมนูทดสอบ Package</p>
+<p class="g-warn"><b>ระวัง</b> ถ้าขึ้นข้อความ SENSITIVE_BLOCKED แปลว่า BMS Session ไม่ให้ค้นด้วยเลขบัตร ปุ่มนี้จะใช้ไม่ได้ เมนูทดสอบ Package ยังเช็กสิทธิ์กับ สปสช. ได้ แต่ไม่ได้ตรวจอายุ เพศ และรอบตรวจที่ตั้งไว้</p>
+</section>
+<section id="g-map" class="g-chap">
+<div class="g-head"><h2><span class="g-no">2</span>Map รหัส สปสช.</h2><button type="button" class="btn sm g-go" data-goto="nhso">เปิดเมนูนี้</button></div>
+<p>บอกระบบว่ารหัสบริการของ สปสช. ตรงกับรายการไหนใน HOSxP เช่น BK433 คือ CBC รายการที่ยังไม่จับคู่จะเช็กสิทธิ์กับ สปสช. ไม่ได้</p>
+<h3>ให้ระบบช่วยจับคู่</h3>
+<p>เริ่มจากวิธีนี้ก่อน จะเหลือรหัสที่ต้องจับคู่เองน้อยลง ปุ่มนี้ไม่ค้นในค่าบริการ รายการอย่าง EKG ต้องจับคู่เอง</p>
+<div class="g-task"><figure><a href="img/mauto.jpg" target="_blank" title="กดเพื่อดูภาพใหญ่"><img src="img/mauto.jpg" width="941" height="752" alt="ผลที่ระบบหาให้"></a><figcaption>ภาพที่ 10 ผลที่ระบบหาให้</figcaption></figure><div class="g-do">
+<ol class="g-steps">
+<li>กด <b>จับคู่อัตโนมัติ</b></li>
+<li>กลุ่ม "ชื่อตรงกัน" ระบบติ๊กมาให้แล้ว ดูอีกครั้งว่าถูก ตัวไหนผิดให้เอาติ๊กออก</li>
+<li>กลุ่ม "ชื่อใกล้เคียง" <span class="g-n">1</span> ให้ติ๊กเองที่ <span class="g-n">2</span> เฉพาะตัวที่ใช่ หนึ่งรหัสติ๊กได้หลายรายการ</li>
+<li>กด <b>บันทึก … รหัส</b> <span class="g-n">3</span> ก่อนกดปุ่มนี้ยังไม่มีอะไรเปลี่ยน</li>
+</ol>
+<p>รหัสที่จับคู่ไว้แล้วจะไม่ถูกแก้ ส่วนรหัสที่ขึ้นว่าไม่พบ ต้องจับคู่เองตามหัวข้อถัดไป</p>
+<p class="g-warn"><b>ระวัง</b> ชื่อคล้ายกันอาจเป็นคนละวิธีตรวจ ให้ห้อง Lab ช่วยดูก่อนบันทึก</p>
+</div></div>
+<h3>หารหัสที่ยังไม่ได้จับคู่</h3>
+<div class="g-task"><figure><a href="img/mlist.jpg" target="_blank" title="กดเพื่อดูภาพใหญ่"><img src="img/mlist.jpg" width="1064" height="699" alt="ตารางรหัสบริการ"></a><figcaption>ภาพที่ 11 ตารางรหัสบริการ</figcaption></figure><div class="g-do">
+<ol class="g-steps">
+<li>กดปุ่ม <b>ยังไม่จับคู่</b> ในแถว <span class="g-n">5</span></li>
+<li>ถ้าต้องการหารหัสเดียว พิมพ์รหัสหรือชื่อบริการที่ <span class="g-n">4</span></li>
+<li>กด <b>จับคู่</b> <span class="g-n">6</span> ท้ายแถว</li>
+</ol>
+<p>กรองตามกลุ่มบริการได้ที่ <span class="g-n">2</span> และตามกลุ่มสิทธิ์ที่ <span class="g-n">3</span> ส่วนปุ่มจับคู่อัตโนมัติอยู่ที่ <span class="g-n">1</span></p>
+</div></div>
+<h3>จับคู่เองทีละรหัส</h3>
+<div class="g-task"><figure><a href="img/mdlg.jpg" target="_blank" title="กดเพื่อดูภาพใหญ่"><img src="img/mdlg.jpg" width="808" height="680" alt="จับคู่ BK438 (EKG) กับค่าบริการ"></a><figcaption>ภาพที่ 12 จับคู่ BK438 (EKG) กับค่าบริการ</figcaption></figure><div class="g-do">
+<ol class="g-steps">
+<li>เลือกชนิดที่ <span class="g-n">2</span></li>
+<li>พิมพ์ชื่อหรือรหัสที่ <span class="g-n">3</span></li>
+<li>คลิกรายการที่ตรงใน <span class="g-n">4</span> รายการจะไปขึ้นที่ <span class="g-n">1</span> เลือกได้หลายรายการ</li>
+<li>ถ้าเลือกผิด กด × ที่รายการนั้น</li>
+<li>กด <b>บันทึก</b> <span class="g-n">6</span></li>
+</ol>
+<p>บริการที่ไม่ได้ให้ผ่านการตรวจสุขภาพ เช่น วัคซีนหรือเยี่ยมบ้าน ให้ติ๊ก "ไม่เกี่ยวกับตู้" <span class="g-n">5</span> แล้วบันทึก จะได้ไม่ค้างอยู่ในรายการที่ยังไม่จับคู่</p>
+<div class="g-scroll"><table><thead><tr><th scope="col">ชนิด</th><th scope="col">เลือกเมื่อ</th></tr></thead><tbody>
+<tr><td>Lab</td><td>ตรวจตัวเดียว เช่น FBS</td></tr>
+<tr><td>Lab Group</td><td>เป็นชุดตรวจ เช่น CBC, LIPID PROFILE</td></tr>
+<tr><td>X-Ray</td><td>เอกซเรย์ เช่น Chest X-Ray</td></tr>
+<tr><td>ค่าบริการ</td><td>รายการค่าใช้จ่ายที่ไม่ใช่ยา เช่น EKG 12 LEAD</td></tr>
+</tbody></table></div>
+</div></div>
+<p class="g-tip">จับคู่กับค่าบริการแล้ว รายการใน Package ต้องเป็นชนิดค่าบริการและใช้รหัสค่าใช้จ่ายเดียวกันด้วย ระบบจึงจะนับว่าตรงกัน</p>
+<h3>เพิ่มหรือแก้กลุ่มสิทธิ์ สปสช.</h3>
+<p>กลุ่มเหล่านี้คือตัวเลือกในช่อง "กลุ่มสิทธิ์ สปสช." ตอนตั้งเงื่อนไข Package ปกติใช้ที่มีมาให้ได้เลย</p>
+<div class="g-task"><figure><a href="img/mclass.jpg" target="_blank" title="กดเพื่อดูภาพใหญ่"><img src="img/mclass.jpg" width="1064" height="726" alt="ตารางกลุ่มสิทธิ์ สปสช."></a><figcaption>ภาพที่ 13 ตารางกลุ่มสิทธิ์ สปสช.</figcaption></figure><div class="g-do">
+<ol class="g-steps">
+<li>กด <b>+ เพิ่มกลุ่มสิทธิ์</b> <span class="g-n">1</span> หรือกด <b>แก้ไข</b> <span class="g-n">2</span> ท้ายแถว</li>
+<li>ใส่รหัสกลุ่มและชื่อกลุ่ม</li>
+<li>ถ้าไม่อยากให้กลุ่มนี้ขึ้นเป็นตัวเลือก ให้เอาติ๊ก "เปิดใช้" ออก</li>
+<li>กด <b>บันทึก</b></li>
+</ol>
+</div></div>
+</section>
+<section id="g-slot" class="g-chap">
+<div class="g-head"><h2><span class="g-no">3</span>Slot นัด</h2><button type="button" class="btn sm g-go" data-goto="slots">เปิดเมนูนี้</button></div>
+<p>เปิดวันและจำนวนคิวสำหรับรับนัด คิวที่เปิดจะเข้าตารางคิวของ HOSxP ทันที</p>
+<h3>ตั้งคลินิกก่อนเปิดคิวครั้งแรก</h3>
+<div class="g-task"><figure><a href="img/stop.jpg" target="_blank" title="กดเพื่อดูภาพใหญ่"><img src="img/stop.jpg" width="1064" height="765" alt="ส่วนบนของหน้า Slot นัด"></a><figcaption>ภาพที่ 14 ส่วนบนของหน้า Slot นัด</figcaption></figure><div class="g-do">
+<ol class="g-steps">
+<li>เลือกคลินิกที่ใช้นัดตรวจสุขภาพที่ <span class="g-n">1</span> และแผนกในใบนัดที่ <span class="g-n">2</span></li>
+<li>กด <b>บันทึก</b> <span class="g-n">3</span> ทุกเครื่องที่ใช้ฐานข้อมูลนี้จะใช้ค่าเดียวกัน</li>
+<li>ใส่อักษรนำหน้าเลขคิวที่ <span class="g-n">7</span> เป็นภาษาอังกฤษ 1 ถึง 5 ตัว เช่น CK จะได้คิวแรกเป็น CK001 แล้วกดบันทึก</li>
+</ol>
+<p>ถ้าไม่เห็นช่อง <span class="g-n">7</span> แปลว่าตั้งอักษรนำไว้ใน HOSxP แล้ว ข้ามได้เลย</p>
+<ul>
+<li><span class="g-n">4</span> เปลี่ยนไปดูหรือเปิดคิวของคลินิกอื่น โดยคลินิกที่ตู้จองยังเหมือนเดิม</li>
+<li><span class="g-n">5</span> ใส่ชื่อแพทย์เฉพาะคลินิกที่เปิดตารางแยกตามแพทย์ แล้วกด "ดูตาราง"</li>
+<li><span class="g-n">6</span> เปิดหรือปิดการจองผ่านแอปของคลินิกนี้ มีผลใน HOSxP</li>
+<li><span class="g-n">8</span> เลื่อนดูเดือนอื่น</li>
+</ul>
+</div></div>
+<h3>เปิดคิวหลายวันพร้อมกัน</h3>
+<div class="g-task"><figure><a href="img/sgen.jpg" target="_blank" title="กดเพื่อดูภาพใหญ่"><img src="img/sgen.jpg" width="1024" height="650" alt="ตัวอย่าง: จันทร์ถึงศุกร์ ช่วง 09.00 และ 10.00 ช่วงละ 10 คิว"></a><figcaption>ภาพที่ 15 ตัวอย่าง: จันทร์ถึงศุกร์ ช่วง 09.00 และ 10.00 ช่วงละ 10 คิว</figcaption></figure><div class="g-do">
+<ol class="g-steps">
+<li>เลื่อนลงไปล่างสุดของหน้า ใต้ปฏิทิน</li>
+<li>เลือกวันแรกที่ <span class="g-n">1</span> และวันสุดท้ายที่ <span class="g-n">2</span> เริ่มได้ตั้งแต่พรุ่งนี้ ครั้งละไม่เกิน 6 เดือน</li>
+<li>ติ๊กวันที่ให้บริการที่ <span class="g-n">3</span></li>
+<li>ใส่จำนวนคิวในแถวของช่วงเวลาที่จะเปิด <span class="g-n">5</span> ระบบจะติ๊ก <span class="g-n">4</span> ให้เอง</li>
+<li>กด <b>เปิดตารางคิว</b> <span class="g-n">6</span> แล้วอ่านข้อความใต้ปุ่มว่าเปิดได้กี่คิว ข้ามวันไหนบ้าง</li>
+</ol>
+<ul>
+<li>แต่ละช่วงเวลาใส่ได้ไม่เกิน 300 คิว และเปิดได้ครั้งละไม่เกิน 5,000 คิว ถ้าเกินให้แบ่งช่วงวันที่</li>
+<li>ระบบข้ามวันหยุดของ HOSxP และช่วงเวลาที่เปิดไว้แล้ว ของเดิมไม่ถูกเขียนทับ</li>
+</ul>
+<p class="g-warn"><b>ระวัง</b> อย่าเลือกช่วงเวลาที่ซ้อนกัน เช่น 08.30 ถึง 12.00 กับ 09.00 ถึง 09.59 เพราะระบบเปิดให้ทั้งสองช่วงและคิวจะซ้อนเวลากัน</p>
+</div></div>
+<h3>เพิ่มหรือลดคิวของวันเดียว</h3>
+<div class="g-task"><figure><a href="img/sday.jpg" target="_blank" title="กดเพื่อดูภาพใหญ่"><img src="img/sday.jpg" width="1064" height="583" alt="คลิกวันที่ 28 แล้วคิวของวันนั้นขึ้นทางขวา"></a><figcaption>ภาพที่ 16 คลิกวันที่ 28 แล้วคิวของวันนั้นขึ้นทางขวา</figcaption></figure><div class="g-do">
+<ol class="g-steps">
+<li>คลิกวันในปฏิทิน <span class="g-n">1</span> ตัวเลขในช่องวันคือ คิวที่จองแล้ว/คิวทั้งหมด</li>
+<li>หาช่วงเวลาที่จะแก้ทางขวา <span class="g-n">2</span></li>
+<li>เลือกประเภทคิวที่ <span class="g-n">3</span> และใส่จำนวนที่ <span class="g-n">4</span> ครั้งละไม่เกิน 100</li>
+<li>กด <b>+ เพิ่มคิว</b> <span class="g-n">5</span> หรือ <b>− ลดคิว</b> <span class="g-n">6</span></li>
+</ol>
+<p>ถ้าไม่ใช้ช่วงเวลานั้นแล้ว กด "ลบตารางนี้" <span class="g-n">7</span></p>
+<ul>
+<li>แก้ได้ตั้งแต่วันพรุ่งนี้เป็นต้นไป</li>
+<li>ลดได้เฉพาะคิวว่างที่เปิดจากหน้านี้ ตัวเลขบนปุ่มบอกว่าลดได้กี่คิว</li>
+<li>ช่วงที่มีคนจองแล้วลบไม่ได้</li>
+<li>ช่วงที่มีป้าย "สร้างใน HOSxP" ต้องลบใน HOSxP</li>
+</ul>
+</div></div>
+</section>
+<section id="g-test" class="g-chap">
+<div class="g-head"><h2><span class="g-no">4</span>ทดสอบ Package</h2><button type="button" class="btn sm g-go" data-goto="phr">เปิดเมนูนี้</button></div>
+<p>ถาม สปสช. ว่าผู้ป่วยคนหนึ่งเบิกรายการใน Package ได้ไหม เมนูนี้ดูข้อมูลอย่างเดียว ไม่บันทึกและไม่ส่งเบิก</p>
+<h3>เช็กสิทธิ์ผู้ป่วย</h3>
+<div class="g-task"><figure><a href="img/tbefore.jpg" target="_blank" title="กดเพื่อดูภาพใหญ่"><img src="img/tbefore.jpg" width="1042" height="393" alt="หน้าทดสอบ Package"></a><figcaption>ภาพที่ 17 หน้าทดสอบ Package</figcaption></figure><div class="g-do">
+<ol class="g-steps">
+<li>ใส่เลขบัตรประชาชน 13 หลักที่ <span class="g-n">1</span></li>
+<li>เลือก Package ที่ <span class="g-n">2</span> หรือกด <b>ทดสอบ</b> <span class="g-n">5</span> ท้ายแถว</li>
+<li>เลือกวันที่จะมารับบริการที่ <span class="g-n">3</span> ถ้าเป็นวันนี้เว้นว่างได้</li>
+<li>กด <b>เช็กกับ สปสช.</b> <span class="g-n">4</span> ถ้า สปสช. ช้าอาจต้องรอประมาณ 1 นาที</li>
+</ol>
+<p>ถ้าอยากเห็นทุกบริการที่ผู้ป่วยมีสิทธิ์ ให้เลือก "ไม่ใช้ Package" ที่ <span class="g-n">2</span></p>
+<p>รายชื่อจะมีเฉพาะ Package ที่ตั้งเงื่อนไขทั้ง Package แล้ว และจับคู่รหัส สปสช. แล้วอย่างน้อย 1 รายการ</p>
+</div></div>
+<h3>ดูก่อนว่าจับคู่ครบไหม</h3>
+<div class="g-task"><figure><a href="img/tpkg.jpg" target="_blank" title="กดเพื่อดูภาพใหญ่"><img src="img/tpkg.jpg" width="1046" height="763" alt="รหัสที่จะใช้ถาม สปสช. ของแต่ละรายการ"></a><figcaption>ภาพที่ 18 รหัสที่จะใช้ถาม สปสช. ของแต่ละรายการ</figcaption></figure><div class="g-do">
+<ol class="g-steps">
+<li>เลือก Package ที่ <span class="g-n">1</span></li>
+<li>ไล่ดูคอลัมน์รหัสที่ <span class="g-n">2</span> รายการที่ขึ้นว่า "ยังไม่ได้จับคู่" จะไม่ถูกเช็ก</li>
+<li>ถ้าขาด กด <b>ไปจับคู่ที่ Map รหัส สปสช.</b> <span class="g-n">3</span></li>
+</ol>
+</div></div>
+<h3>อ่านผล</h3>
+<div class="g-task"><figure><a href="img/tresult.jpg" target="_blank" title="กดเพื่อดูภาพใหญ่"><img src="img/tresult.jpg" width="1046" height="768" alt="ตัวอย่างผล เป็นข้อมูลจำลอง ไม่ใช่ผู้ป่วยจริง"></a><figcaption>ภาพที่ 19 ตัวอย่างผล เป็นข้อมูลจำลอง ไม่ใช่ผู้ป่วยจริง</figcaption></figure><div class="g-do">
+<div class="g-scroll"><table><thead><tr><th scope="col">ผล</th><th scope="col">แปลว่า</th><th scope="col">ทำต่อ</th></tr></thead><tbody>
+<tr><td><span class="g-b ok">✔ เบิกได้</span></td><td>มีสิทธิ์ และไม่พบว่าโควตาหมดหรือยังไม่ถึงรอบ</td><td>ดูเงื่อนไขของโรงพยาบาลต่อ ถ้าผ่านก็ตรวจได้</td></tr>
+<tr><td><span class="g-b wa">⏳ ยังไม่ถึงรอบ / โควตาหมด</span></td><td>มีสิทธิ์ แต่ใช้ครบแล้วหรือยังไม่ถึงวันรับครั้งต่อไป</td><td>นัดหลังวันที่ในช่อง "รับได้อีกตั้งแต่"</td></tr>
+<tr><td><span class="g-b er">✖ ไม่มีสิทธิ์ตาม สปสช.</span></td><td>สปสช. ไม่ให้บริการนี้กับคนนี้</td><td>ดูอายุ เพศ สิทธิ์ และดูว่าจับคู่รหัสถูกไหม</td></tr>
+<tr><td><span class="g-b wa">? เช็กโควตาไม่ได้</span></td><td>มีสิทธิ์ แต่ถามโควตาไม่สำเร็จ</td><td>กดเช็กใหม่</td></tr>
+<tr><td><span class="g-b gr">– ยังไม่ได้จับคู่รหัส</span></td><td>รายการนี้ยังไม่มีรหัส สปสช.</td><td>ไปจับคู่ที่เมนู Map รหัส สปสช.</td></tr>
+</tbody></table></div>
+</div></div>
+<p>รายการที่จับคู่ไว้หลายรหัส เช่น CBC จะแสดงผลที่ดีที่สุด ใต้ตารางมีประวัติรับบริการจาก สปสช. และคำตอบของแต่ละเส้น API ให้ผู้ดูแลระบบใช้ตรวจเวลามีปัญหา</p>
+<p class="g-warn"><b>ระวัง</b> ผลจาก สปสช. ไม่ได้ดูอายุ เพศ และรอบตรวจที่โรงพยาบาลตั้งไว้ รายการที่ขึ้นว่าเบิกได้จึงอาจยังไม่ผ่านเงื่อนไขในเมนูตั้งค่า Package</p>
+</section>
+<section id="g-reg" class="g-chap">
+<div class="g-head"><h2><span class="g-no">5</span>ทะเบียนนัด</h2><button type="button" class="btn sm g-go" data-goto="reg">เปิดเมนูนี้</button></div>
+<p>ดูว่าใครนัดตรวจสุขภาพไว้วันไหน หน้านี้ดูได้อย่างเดียว ถ้าจะเลื่อนหรือยกเลิกนัดให้ทำใน HOSxP</p>
+<h3>หานัดที่ต้องการ</h3>
+<div class="g-task"><figure><a href="img/reg.jpg" target="_blank" title="กดเพื่อดูภาพใหญ่"><img src="img/reg.jpg" width="1064" height="702" alt="HN และชื่อในภาพเป็นข้อมูลสมมติ"></a><figcaption>ภาพที่ 20 HN และชื่อในภาพเป็นข้อมูลสมมติ</figcaption></figure><div class="g-do">
+<ol class="g-steps">
+<li>เลือกช่วงวันที่ <span class="g-n">2</span> เปิดเมนูมาจะเป็นเดือนนี้ กดลูกศร <span class="g-n">1</span> เพื่อเลื่อนไปเดือนก่อนหรือเดือนถัดไป</li>
+<li>พิมพ์ HN ชื่อ สิทธิ หรือชื่อ Package ที่ <span class="g-n">3</span></li>
+<li>ถ้าต้องการดู Package เดียว เลือกที่ <span class="g-n">4</span></li>
+<li>กดปุ่มสถานะ <span class="g-n">5</span> เพื่อดูเฉพาะคนที่อยู่ขั้นตอนนั้น</li>
+</ol>
+<ul>
+<li>คอลัมน์ใบนัด <span class="g-n">6</span> บอกว่ายืนยันแล้ว ยังไม่ยืนยัน มารับบริการแล้ว ไม่มาตามนัด หรือยกเลิกแล้ว ถ้าเป็นขีดแปลว่าไม่มีข้อมูลใบนัด</li>
+<li>คอลัมน์สถานะ <span class="g-n">7</span> บอกขั้นตอนการตรวจ: รอส่งตรวจ กำลังตรวจ รอผล และรายงานผล</li>
+<li>"ใบนัดเลื่อนเป็น" คือวันใหม่ของนัดที่ถูกเลื่อน</li>
+<li>"+1 Package" คือนัดเดียวกันมีอีก 1 Package</li>
+</ul>
+<p>แสดงหน้าละ 100 รายการ ปุ่มเปลี่ยนหน้าอยู่ท้ายตาราง</p>
+<p class="g-tip">ถ้าไม่เห็นชื่อผู้ป่วย ให้เปิดโปรแกรมนี้จากเมนูใน HOSxP เพราะ BMS Session ที่วางเองอาจปิดบังชื่อ</p>
+</div></div>
+</section>
+<section id="g-faq" class="g-chap">
+<div class="g-head"><h2>ปัญหาที่พบบ่อย</h2></div>
+<div class="g-scroll"><table><thead><tr><th scope="col">เจอแบบนี้</th><th scope="col">เพราะ</th><th scope="col">ให้ทำ</th></tr></thead><tbody>
+<tr><td>หน้าจอขอให้เชื่อมต่อ BMS Session</td><td>เข้าด้วยชื่อผู้ใช้ระบบตู้ หรือ session หมดอายุ</td><td>เปิดโปรแกรมจาก HOSxP ใหม่ หรือวาง bms-session-id</td></tr>
+<tr><td>ไม่มีปุ่ม + Package ใหม่ หรือแก้ไขข้อมูล</td><td>ฐานนี้ยังไม่อนุญาตให้โปรแกรมบันทึก หรือ BMS Session เป็นคนละฐาน</td><td>ดูชื่อฐานที่มุมขวาบน แล้วแจ้งผู้ดูแลระบบ</td></tr>
+<tr><td>หา Package ในเมนูทดสอบไม่เจอ</td><td>ยังไม่มีเงื่อนไขทั้ง Package หรือยังไม่จับคู่รหัส</td><td>ทำหัวข้อ "ตั้งเงื่อนไขครั้งเดียวใช้ทั้ง Package" และบทที่ 2</td></tr>
+<tr><td>ต่อเซิร์ฟเวอร์ สปสช. ไม่ติด หรือ สปสช. ไม่ตอบ</td><td>เซิร์ฟเวอร์ สปสช. หรือเครือข่ายมีปัญหา</td><td>รอสักพักแล้วเช็กใหม่ ถ้ายังไม่ได้ลองเครือข่ายอื่น หรือแจ้งผู้ดูแลระบบ</td></tr>
+<tr><td>SENSITIVE_BLOCKED</td><td>BMS Session ไม่ให้ค้นผู้ป่วยด้วยเลขบัตร</td><td>ใช้เมนูทดสอบ Package เช็กสิทธิ์กับ สปสช. แทน</td></tr>
+<tr><td>เปิดคิวไม่ได้ ระบบถามหาอักษรนำเลขคิว</td><td>คลินิกนี้ยังไม่ได้ตั้งอักษรนำ</td><td>ใส่ช่อง "เลขคิวขึ้นต้นด้วย" แล้วบันทึก</td></tr>
+<tr><td>เปิดคิวแล้วบางวันไม่มีคิว</td><td>เป็นวันหยุด หรือช่วงนั้นเปิดไว้แล้ว</td><td>อ่านข้อความใต้ปุ่มเปิดตารางคิว จะบอกวันที่ข้าม</td></tr>
+<tr><td>ลดคิวหรือลบตารางไม่ได้</td><td>มีคนจองแล้ว สร้างจาก HOSxP หรือไม่ใช่วันตั้งแต่พรุ่งนี้</td><td>ยกเลิกนัดก่อน หรือแก้ใน HOSxP</td></tr>
+<tr><td>ไม่เห็นชื่อในทะเบียนนัด</td><td>BMS Session ปิดบังชื่อผู้ป่วย</td><td>เปิดโปรแกรมจากเมนูใน HOSxP</td></tr>
+</tbody></table></div>
+</section>
+<p class="g-foot">ภาพมาจากฐานทดสอบ จำนวนและราคาจึงอาจต่างจากที่เห็นบนจอ</p>
+</div>
+</body>
+</html>

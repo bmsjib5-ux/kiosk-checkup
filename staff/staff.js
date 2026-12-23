@@ -419,7 +419,7 @@
     // แท็บนัดตรวจสุขภาพ: ตารางสูงพอดีจอ (ทุกแท็บเต็มความกว้างจออยู่แล้ว)
     document.getElementById('main').classList.toggle('main-full', name === 'pre');
     if (me.hosxp_source === 'none' && NEED_SESSION.indexOf(name) >= 0) return renderNeedSession();
-    ({ dash: loadDashboard, pkg: loadPackages, pre: loadPreVisits, slots: loadSlots, claims: renderClaims, nhso: loadNhso, phr: loadPhr, apilog: loadApiLogTab, reg: loadRegistry, base: loadBase, conn: loadConnection })[name]();
+    ({ dash: loadDashboard, pkg: loadPackages, pre: loadPreVisits, slots: loadSlots, claims: renderClaims, nhso: loadNhso, phr: loadPhr, apilog: loadApiLogTab, reg: loadRegistry, base: loadBase, guide: loadGuide, conn: loadConnection })[name]();
   }
 
   // ====================== ตั้งค่า Package ======================
@@ -1297,6 +1297,10 @@
     });
   }
   function loadBase() { BaseTab.load({ main: main, api: api, esc: esc, dialog: openDialog, dlg: dlg }); }
+  function loadGuide() {
+    GuideTab.load({ main: main, esc: esc, closed: me.closed_tabs || [], active: function () { return me && tab === 'guide'; },
+      gotoTab: function (name) { show(name); window.scrollTo(0, 0); } });
+  }
   function loadDashboard() { DashboardTab.load({ main: main, api: api, esc: esc }); }
   function loadPhr() {
     NhsoPhrTab.load({ reread: rereadPath, cidOnly: !!(me.bms && !me.bms.unmasked), main: main, api: api, esc: esc, dialog: openDialog, dlg: dlg, today: localToday, gotoTab: function (name) { const b = document.querySelector('[data-tab="' + name + '"]'); if (b) b.click(); } });

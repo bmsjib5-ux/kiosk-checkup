@@ -20,6 +20,7 @@
 | `database/017_nhso_service_group.sql` | ข้อมูลพื้นฐานรหัสบริการ สปสช. 135 รหัส แยกตามกลุ่มบริการ (ไฟล์ PCHECK_PHR_BENEFIT) |
 | `database/019_nhso_class_seed.sql` | ตัวเลือกกลุ่มสิทธิ์ สปสช. 6 กลุ่ม และรหัสบริการในแต่ละกลุ่ม 92 คู่ (+ 6 รหัสที่ไม่มีใน 017) |
 | เมนูตั้งค่า (`staff/basetab.js`, `api/lib/BaseTables.php`) | สร้างตารางพื้นฐาน `checkup_` พร้อมข้อมูลตัวเลือกการจับคู่ แสดงจำนวนแถวและส่วนที่ยังขาด · ข้อมูลเดิมไม่ถูกทับหรือลบ · การจับคู่กับ Lab / X-Ray ของแต่ละโรงพยาบาลไม่ได้ใส่ให้ |
+| แท็บคู่มือใช้งาน (`staff/guidetab.js`, `staff/guide/`) | คู่มือเจ้าหน้าที่ 5 เมนูพร้อมภาพ แก้ข้อความที่ `staff/guide/index.html` แล้วรัน `python tools/guide_docs.py` ให้ฉบับ HTML/PDF ใน `docs/` ตรงกัน |
 | แท็บทะเบียนนัด (`staff/registry.js`, `Hosxp::registry`) | นัดตรวจสุขภาพจาก `ckup_pre_visit` ของ HOSxP ตามช่วงวันนัด อ่านอย่างเดียว |
 | `hosxp_read = 'bms'` ใน `api/config.php` | หน้าเจ้าหน้าที่อ่าน HOSxP ผ่าน BMS Session เท่านั้น · เปิด Slot และแก้ Package เขียนทาง `hosxp_direct` เมื่อเป็นฐานเดียวกับ session |
 | `database/pg/` | ฉบับ PostgreSQL สำหรับ HOSxP ที่ใช้ฐาน PG: `001_checkup_pg.sql` ตาราง `checkup_` ทั้งหมด (รวม 001, 003-010) · `002_defaults_pg.sql` ค่าตั้งต้น (ค่าตั้งระบบ, แปลงสิทธิ์) · สร้างไฟล์รวมด้วย `tools/pg_sql.php` |

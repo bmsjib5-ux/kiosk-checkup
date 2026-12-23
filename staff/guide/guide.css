@@ -1,0 +1,81 @@
+/* คู่มือใช้งาน: ใช้ทั้งในแท็บของหน้าเจ้าหน้าที่ (.guide) และหน้าเต็ม/พิมพ์ (body.guide-page) */
+.guide { --g-blue: #1F5FAF; --g-dark: #174A8B; --g-soft: #EAF2FC; --g-line: #D5DEEA; --g-muted: #4A5872; color: #14213D; font-size: 17px; line-height: 1.65; }
+.guide h2 { margin: 0; font-size: 26px; line-height: 1.35; color: var(--g-dark); }
+.guide h3 { margin: 36px 0 6px; font-size: 21px; line-height: 1.45; }
+.guide p { margin: 8px 0; max-width: 85ch; }
+.guide ul { margin: 8px 0; padding-left: 24px; max-width: 85ch; }
+.guide li { margin: 6px 0; }
+.guide section { margin: 0 0 24px; padding: 26px clamp(16px, 2.2vw, 32px) 30px; background: #fff; border: 1px solid var(--g-line); border-radius: 12px; }
+.guide section, .guide h3 { scroll-margin-top: calc(var(--g-top, 0px) + var(--g-nav, 58px) + 12px); }
+.g-nav { position: sticky; top: var(--g-top, 0px); z-index: 5; display: flex; flex-wrap: wrap; gap: 4px; margin: 0 0 18px; padding: 6px; background: #fff; border: 1px solid var(--g-line); border-radius: 12px; box-shadow: 0 2px 8px rgba(20,33,61,.06); }
+.g-nav a { display: inline-flex; align-items: center; min-height: 44px; padding: 6px 14px; border-radius: 8px; color: var(--g-dark); font-size: 16px; font-weight: 600; text-decoration: none; }
+.g-nav a:hover { background: var(--g-soft); }
+.g-nav a:focus-visible, .guide figure a:focus-visible { outline: 3px solid var(--g-blue); outline-offset: 2px; }
+.g-nav a.on { background: var(--g-blue); color: #fff; }
+.g-nav .g-full { margin-left: auto; border: 1px solid var(--g-line); }
+.g-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin-bottom: 6px; }
+.g-no { display: inline-block; min-width: 40px; height: 40px; margin-right: 12px; border-radius: 8px; background: var(--g-blue); color: #fff; line-height: 40px; text-align: center; }
+.g-task { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px 28px; align-items: start; margin-top: 10px; }
+.g-gap { margin-top: 28px; }
+.guide figure { margin: 0; }
+.guide figure img { display: block; width: 100%; height: auto; border: 1px solid var(--g-line); border-radius: 8px; }
+.guide figcaption { margin-top: 5px; color: var(--g-muted); font-size: 15px; }
+.g-steps { margin: 4px 0 12px; padding: 0; list-style: none; counter-reset: s; max-width: 85ch; }
+.g-steps > li { position: relative; margin: 0; padding: 8px 0 8px 44px; border-bottom: 1px solid #E8EEF6; counter-increment: s; }
+.g-steps > li:last-child { border-bottom: 0; }
+.g-steps > li::before { content: counter(s); position: absolute; left: 0; top: 7px; width: 30px; height: 30px; border-radius: 6px; background: var(--g-soft); color: var(--g-dark); font-weight: 700; line-height: 30px; text-align: center; }
+.g-n { display: inline-block; min-width: 24px; height: 24px; border-radius: 12px; background: #D92D20; color: #fff; font: 700 14px/24px Arial, sans-serif; text-align: center; vertical-align: 1px; }
+.g-warn, .g-tip { padding: 10px 14px; border-radius: 8px; }
+.guide .g-warn { background: #FFF6E5; border: 1px solid #E8C98C; color: #6B4200; }
+.guide .g-tip { background: #E6F4EC; border: 1px solid #B9DCC8; }
+.g-flow { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin: 14px 0; padding: 0; list-style: none; counter-reset: f; }
+.guide .g-flow li { margin: 0; padding: 12px; border: 1px solid var(--g-line); border-top: 4px solid var(--g-blue); border-radius: 8px; counter-increment: f; }
+.g-flow b { display: block; }
+.g-flow b::before { content: counter(f) ". "; }
+.g-flow span { display: block; color: var(--g-muted); font-size: 15px; line-height: 1.5; }
+.g-scroll { overflow-x: auto; margin: 12px 0; }
+.guide table { width: 100%; border-collapse: collapse; background: #fff; }
+.guide th, .guide td { position: static; padding: 9px 12px; border: 1px solid var(--g-line); text-align: left; vertical-align: top; box-shadow: none; }
+.guide th { background: var(--g-soft); color: var(--g-dark); font-size: 15px; font-weight: 700; }
+.g-b { display: inline-block; padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+.g-b.ok { background: #E6F4EC; color: #1E7F4F; } .g-b.wa { background: #FFF6E5; color: #8A5300; } .g-b.er { background: #FDECEA; color: #B42318; } .g-b.gr { background: #E8EDF4; color: #33415C; }
+.guide .g-foot { color: var(--g-muted); font-size: 15px; }
+
+/* จอกว้าง: ภาพซ้าย ขั้นตอนขวา ทำตามได้โดยไม่ต้องเลื่อนกลับไปดูภาพ */
+@media screen and (min-width: 1150px) {
+  .g-task { grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr); }
+  .g-task.g-tall { grid-template-columns: minmax(0, 460px) minmax(0, 1fr); }
+  .g-task figure { position: sticky; top: calc(var(--g-top, 0px) + var(--g-nav, 58px) + 18px); }
+}
+
+/* จอแคบ: แถบหัวข้อแถวเดียว เลื่อนซ้ายขวา จะได้ไม่บังเนื้อหา */
+@media screen and (max-width: 900px) {
+  .g-nav { flex-wrap: nowrap; overflow-x: auto; }
+  .g-nav a { flex: 0 0 auto; }
+}
+
+/* หน้าเต็ม (guide/index.html) */
+.guide-page { margin: 0; background: #F4F7FB; font-family: "IBM Plex Sans Thai", "Leelawadee UI", Tahoma, sans-serif; }
+.guide-page .guide { max-width: 1500px; margin: 0 auto; padding: 18px clamp(12px, 2vw, 28px); }
+.guide-page .g-go { display: none; }
+.g-cover { padding: 24px clamp(16px, 3vw, 40px); background: #174A8B; border-bottom: 4px solid #1E7F4F; color: #fff; }
+.g-cover h1 { margin: 0; font-size: 30px; line-height: 1.35; } .g-cover p { margin: 4px 0 0; color: #DCE8F7; }
+
+@page { size: A4; margin: 13mm 12mm 14mm; }
+@media print {
+  .guide-page { background: #fff; }
+  .guide-page .guide { max-width: none; padding: 0; font-size: 11.5pt; line-height: 1.5; }
+  .g-nav { display: none; }
+  .g-cover { padding: 0 0 8px; background: #fff; border-bottom: 3px solid #1F5FAF; color: #174A8B; } .g-cover h1 { font-size: 24pt; } .g-cover p { color: #4A5872; }
+  .guide section { margin: 0; padding: 12px 0 0; border: 0; }
+  .g-chap { break-before: page; }
+  .guide h2 { font-size: 19pt; } .guide h3 { margin-top: 18px; font-size: 14.5pt; }
+  .guide h2, .guide h3, .guide h3 + p { break-after: avoid; }
+  .guide figure, .g-steps, .guide ul, .guide tr, .g-warn, .g-tip, .g-flow { break-inside: avoid; }
+  .guide figure { break-after: avoid; } .guide .g-warn, .guide .g-tip { break-before: avoid; }
+  .guide figure img { width: auto; max-width: 100%; max-height: 105mm; margin: 0 auto; } .guide figcaption { font-size: 10pt; text-align: center; }
+  .g-steps > li { padding: 4px 0 4px 34px; } .g-steps > li::before { top: 3px; width: 24px; height: 24px; line-height: 24px; }
+  .g-n { min-width: 19px; height: 19px; font-size: 11px; line-height: 19px; }
+  .guide th, .guide td { padding: 4px 8px; font-size: 10.5pt; line-height: 1.4; } .g-scroll { overflow: visible; }
+  * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}
