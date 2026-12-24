@@ -238,7 +238,7 @@ class BmsSession
 
     /**
      * ถาม PasteJSON แล้วคืนข้อมูลการเชื่อมต่อ (เก็บใน PHP session)
-     * hospital_code ใน config ต้องตรงกับ รพ. ของ session กัน session ของ รพ. อื่นเข้ามาแก้กฎ
+     * เข้าได้ทุกรหัสสถานพยาบาล (ผู้ใช้ขอ 24/12/2569) · ตั้ง bms_session.hospital_code ไว้ = จำกัดเฉพาะรหัสในรายการ
      */
     public static function lookup(string $sidOrLink, string $marketplaceToken = ''): array
     {
@@ -262,12 +262,9 @@ class BmsSession
             throw new ApiError('BMS_SESSION_INCOMPLETE', 'BMS Session ไม่มีที่อยู่ API ของโรงพยาบาล (bms_url) กรุณาเปิดหน้านี้ใหม่จาก HOSxP', 502);
         }
         $hcode = trim((string)($u['hospital_code'] ?? ''));
-        $want = trim((string)$cfg['hospital_code']);
-        if ($want === '') {
-            throw new ApiError('BMS_NOT_CONFIGURED', 'ยังไม่ได้ตั้งรหัสโรงพยาบาลที่อนุญาต ให้ผู้ดูแลระบบตั้ง bms_session.hospital_code = \'' . $hcode . '\' ใน api/config.php', 403);
-        }
-        if ($hcode !== $want) {
-            throw new ApiError('BMS_WRONG_HOSPITAL', 'BMS Session นี้เป็นของโรงพยาบาลรหัส ' . $hcode . ' ไม่ใช่ ' . $want, 403);
+        $allow = preg_split('/[\s,]+/', (string)$cfg['hospital_code'], -1, PREG_SPLIT_NO_EMPTY);
+        if ($allow && !in_array('*', $allow, true) && !in_array($hcode, $allow, true)) {
+            throw new ApiError('BMS_WRONG_HOSPITAL', 'เครื่องนี้ตั้งให้เข้าได้เฉพาะสถานพยาบาลรหัส ' . implode(', ', $allow) . ' แต่ BMS Session นี้เป็นของรหัส ' . $hcode, 403);
         }
         $ttl = (int)($j['result']['expired_second'] ?? 0);
         $maxTtl = (int)$cfg['max_hours'] * 3600;

@@ -175,11 +175,7 @@ class HosxpDirect
             if ($same && $strong) {
                 $same = trim((string)$mine['i']) === trim((string)$theirs['i']);
             } elseif ($same) { // เทียบเนื้อหาของตารางที่จะเขียนแทน
-                foreach ([['ckup_prog_detail', 'ckup_prog_detail_id'], ['opd_queue_schedule', 'opd_queue_schedule_id']] as [$t, $pk]) {
-                    $sql = "SELECT COUNT(*) AS n, MAX($pk) AS m FROM $t";
-                    [$a, $b] = [self::directOne($sql), $viaSession($sql)];
-                    $same = $same && (int)$a['n'] === (int)($b['n'] ?? -1) && (int)$a['m'] === (int)($b['m'] ?? -1);
-                }
+                $same = self::sameContent() !== false;
             }
             return self::$match = [$same, trim((string)($theirs['d'] ?? '')), trim((string)($mine['d'] ?? ''))];
         } catch (PDOException $e) {
@@ -191,6 +187,58 @@ class HosxpDirect
             }
             throw $e;
         }
+    }
+
+    /** จำนวนแถว/เลขสุดท้ายของ Package และตารางคิวตรงกันทั้งสองทางไหม (null = ตรงกันแต่ว่างทั้งคู่ บอกไม่ได้ว่าฐานเดียวกัน) */
+    private static function sameContent(): ?bool
+    {
+        $rows = 0;
+        foreach ([['ckup_prog_detail', 'ckup_prog_detail_id'], ['opd_queue_schedule', 'opd_queue_schedule_id']] as [$t, $pk]) {
+            $sql = "SELECT COUNT(*) AS n, MAX($pk) AS m FROM $t";
+            [$a, $b] = [self::directOne($sql), BmsSession::query(self::$session, $sql)[0] ?? []];
+            if ((int)$a['n'] !== (int)($b['n'] ?? -1) || (int)$a['m'] !== (int)($b['m'] ?? -1)) {
+                return false;
+            }
+            $rows += (int)$a['n'];
+        }
+        return $rows > 0 ? true : null;
+    }
+
+    /**
+     * BMS Session นี้เป็นคนละฐานกับ HOSxP ของเครื่องนี้ไหม คืนเหตุผล (null = บันทึกค่าตั้งได้) ใช้ได้ทุกโหมดของ hosxp_read
+     * ค่าตั้งในตาราง checkup_ อ้างรหัสของ HOSxP เครื่องนี้ จึงยอมฐานสำเนาที่ชื่อและข้อมูลตรงกัน (เช่น session อ่านจาก replica)
+     * ยังไม่ได้ตั้งฐานตรง = ไม่มีฐานให้เทียบ ไม่กัน
+     */
+    public static function foreignSession(?array $conn): ?string
+    {
+        if (!$conn || !self::configured()) {
+            return null;
+        }
+        [$oldSession, $oldMatch] = [self::$session, self::$match];
+        if (!is_array($oldSession)) {
+            [self::$session, self::$match] = [$conn, null];
+        }
+        try {
+            [$same, $a, $b] = self::matchSession();
+            if (!$same && $b !== '' && $a === $b) {
+                try {
+                    $same = self::sameContent() === true;
+                } catch (ApiError $e) {
+                    if ($e->errCode !== 'HOSXP_QUERY') {
+                        throw $e;
+                    }
+                }
+            }
+        } finally {
+            if (!is_array($oldSession)) {
+                [self::$session, self::$match] = [$oldSession, $oldMatch];
+            }
+        }
+        if ($same) {
+            return null;
+        }
+        return $b === '' ? 'ต่อฐาน HOSxP ของเครื่องนี้ไม่ได้ จึงตรวจไม่ได้ว่าเป็นฐานเดียวกับ BMS Session'
+            : 'BMS Session เป็นคนละฐานกับเครื่องนี้ (Session: ' . ($a !== '' ? $a : 'ไม่ทราบชื่อ') . ' · เครื่องนี้: ' . $b . ')';
     }
 
     private static function sessionDatabase(): string

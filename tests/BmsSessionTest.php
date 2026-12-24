@@ -54,18 +54,17 @@ test('BMS: PasteJSON ตอบ HTML = ถูกบล็อก ไม่ใช�
     });
 });
 
-test('BMS: ต้องตั้งรหัส รพ. และ session ต้องเป็นของ รพ. นั้น', function () {
+test('BMS: ไม่ตั้งรหัส รพ. = เข้าได้ทุกสถานพยาบาล / ตั้งไว้ = เฉพาะรหัสในรายการ', function () {
     withBms(function () {
+        $sid = 'df06ab12-1111-2222-3333-444455556666';
         fakeBms(function () { return [200, pasteOk(['hospital_code' => '12345'])]; });
-        throwsCode(function () { BmsSession::lookup('df06ab12-1111-2222-3333-444455556666'); }, 'BMS_WRONG_HOSPITAL');
-        BmsSession::$configOverride = ['hospital_code' => ''];
-        try {
-            BmsSession::lookup('df06ab12-1111-2222-3333-444455556666');
-            throw new Exception('ควร throw');
-        } catch (ApiError $e) {
-            eq($e->errCode, 'BMS_NOT_CONFIGURED');
-            ok(strpos($e->getMessage(), "'12345'") !== false, 'ข้อความต้องบอกรหัสของ session ให้คัดลอก');
+        throwsCode(function () use ($sid) { BmsSession::lookup($sid); }, 'BMS_WRONG_HOSPITAL');
+        foreach (['', '*', ' ', '99999,12345', '99999 12345'] as $allow) {
+            BmsSession::$configOverride = ['hospital_code' => $allow];
+            eq(BmsSession::lookup($sid)['hospital_code'], '12345', 'hospital_code = "' . $allow . '"');
         }
+        BmsSession::$configOverride = ['hospital_code' => '99999,1234'];
+        throwsCode(function () use ($sid) { BmsSession::lookup($sid); }, 'BMS_WRONG_HOSPITAL');
     });
 });
 

@@ -23,6 +23,7 @@ button, input, select, summary { -webkit-tap-highlight-color: transparent; }
 .user .btn { background: rgba(255,255,255,.12); color: #fff; border-color: rgba(255,255,255,.8); }
 .user .btn:hover { background: rgba(255,255,255,.22); }
 .user .src { font-size: 15px; background: rgba(255,255,255,.18); padding: 5px 12px; border-radius: 999px; }
+.user .src.view-only { background: #FFF6E5; color: #8A5300; font-weight: 600; }
 .tabs { display: flex; gap: 4px; padding: 0 clamp(20px, 3vw, 40px); background: var(--surface); border-bottom: 1px solid var(--line); box-shadow: 0 2px 8px rgba(20,33,61,.05); overflow-x: auto; }
 .tabs button { min-height: 58px; padding: 12px 20px; border: 0; border-bottom: 4px solid transparent; background: none; color: var(--muted); font-size: 17px; font-weight: 600; white-space: nowrap; cursor: pointer; }
 .fresh { position: fixed; right: 22px; bottom: 18px; z-index: 30; display: flex; align-items: center; gap: 12px; max-width: min(560px, calc(100vw - 44px)); padding: 11px 18px; border-radius: 12px; background: var(--ink); color: #fff; box-shadow: var(--shadow); }

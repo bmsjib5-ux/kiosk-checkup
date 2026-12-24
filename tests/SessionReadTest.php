@@ -95,6 +95,73 @@ test('Session: คนละเครื่องแต่ชื่อฐาน�
     }
 });
 
+test('Session: คนละฐานกับเครื่องนี้ = บันทึกค่าตั้งไม่ได้ทุกโหมด · ฐานเดียวกัน/ฐานสำเนา/ล็อกอินด้วยรหัสผ่าน = ได้', function () {
+    foreach (['bms', '', 'direct'] as $mode) {
+        withSessionMode(function () use ($mode) {
+            $ref = new ReflectionProperty(App::class, 'config');
+            $ref->setAccessible(true);
+            $ref->setValue(null, array_merge(App::config(), ['hosxp_read' => $mode]));
+            $use = function () use ($mode) { $mode === 'bms' ? Hosxp::useSessionOnly(sessConn()) : HosxpDirect::useSession(false); };
+            $set = function ($k, $v) { return function ($rows) use ($k, $v) { $rows[0][$k] = $v; return $rows; }; };
+            sqlOverBms();
+            $use();
+            eq(HosxpDirect::foreignSession(sessConn()), null, "$mode ฐานเดียวกัน");
+            eq(HosxpDirect::foreignSession(null), null, "$mode ล็อกอินด้วยรหัสผ่าน");
+            sqlOverBms([' AS i' => $set('i', 'replica:3306')]);
+            $use();
+            eq(HosxpDirect::foreignSession(sessConn()), null, "$mode ชื่อฐานและข้อมูลตรงกัน (อ่านจากเครื่องสำเนา)");
+            sqlOverBms([' AS i' => $set('i', 'other:3306'), 'FROM ckup_prog_detail' => $set('n', 999999)]);
+            $use();
+            ok(strpos((string)HosxpDirect::foreignSession(sessConn()), 'คนละฐาน') !== false, "$mode ชื่อเดียวกันแต่คนละข้อมูล");
+            sqlOverBms([' AS i' => $set('d', 'ktb_demo')]);
+            $use();
+            ok(strpos((string)HosxpDirect::foreignSession(sessConn()), 'ktb_demo') !== false, "$mode คนละชื่อ");
+            if ($mode !== 'bms') { // ห้ามทิ้งสถานะ session ไว้ให้ส่วนอื่นของคำขอ
+                eq(HosxpDirect::writeAllowed(App::config()['db']['name']), true);
+            }
+            fakeBms(function () { return [401, '{"MessageCode":401}']; });
+            $use();
+            throwsCode(function () { HosxpDirect::foreignSession(sessConn()); }, 'BMS_SESSION_EXPIRED');
+        });
+    }
+});
+
+test('Session: ต่อฐานของเครื่องนี้ไม่ได้ = ไม่ให้บันทึก · ยังไม่ได้ตั้งฐานตรง = ไม่มีฐานให้เทียบ ใช้ได้ตามเดิม', function () {
+    withSessionMode(function () {
+        sqlOverBms();
+        $ref = new ReflectionProperty(App::class, 'config');
+        $ref->setAccessible(true);
+        $cfg = App::config();
+        foreach ([['name', 'checkup_no_such_test', false], ['host', '', true]] as [$k, $v, $free]) {
+            $c = $cfg;
+            $c['hosxp_direct'][$k] = $v;
+            $ref->setValue(null, $c);
+            HosxpDirect::reset();
+            Hosxp::useSessionOnly(sessConn());
+            eq(HosxpDirect::foreignSession(sessConn()) === null, $free, $k);
+        }
+    });
+});
+
+test('Session: ทุกเส้นที่ไม่ใช่ GET ของเจ้าหน้าที่กันคนละฐาน ยกเว้นเส้นที่อ่านอย่างเดียว', function () {
+    $src = file_get_contents(__DIR__ . '/../api/routes/staff.php');
+    preg_match_all("/route\\('(POST|PUT|DELETE)', '([^']+)', function[^\\n]*\\{(.*?)\\n\\}\\);/s", $src, $m, PREG_SET_ORDER);
+    ok(count($m) > 40, 'จำนวนเส้น');
+    $read = [];
+    foreach ($m as [, , $path, $body]) {
+        if (preg_match('#^staff/(login|login-bms|logout|setup/.*)$#', $path)) {
+            continue;
+        }
+        if (strpos($body, 'staff(true)') !== false) {
+            $read[] = $path;
+        } else {
+            ok(preg_match('/\\b(staff|hosxpWriter)\\(\\)/', $body) === 1, $path);
+        }
+    }
+    sort($read);
+    eq($read, ['staff/connection/test-read', 'staff/nhso-phr/check', 'staff/pre-visits/lookup', 'staff/rules/preview']);
+});
+
 test('Session: ถามตัวระบุเครื่องไม่ได้ = เทียบชื่อฐานกับเนื้อหาตารางที่จะเขียน', function () {
     withSessionMode(function () {
         sqlOverBms([' AS i' => null]);

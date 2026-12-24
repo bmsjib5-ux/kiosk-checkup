@@ -9,8 +9,11 @@ function &staffSession(): array
     return $_SESSION;
 }
 
-/** ตรวจสิทธิ์ คืนผู้ใช้ที่ล็อกอิน */
-function staff(): array
+/**
+ * ตรวจสิทธิ์ คืนผู้ใช้ที่ล็อกอิน · คำขอที่ไม่ใช่ GET = บันทึก: BMS Session ที่เป็นคนละฐานกับเครื่องนี้บันทึกไม่ได้ (ผู้ใช้ขอ 24/12/2569)
+ * $readOnly = เส้น POST ที่อ่านอย่างเดียว ไม่ต้องกัน
+ */
+function staff(bool $readOnly = false): array
 {
     if ($_SERVER['REQUEST_METHOD'] !== 'GET' && empty($_SERVER['HTTP_X_REQUESTED_WITH'])) {
         throw new ApiError('FORBIDDEN', 'คำขอไม่ถูกต้อง', 403);
@@ -23,6 +26,12 @@ function staff(): array
         Hosxp::useSessionOnly(($u['source'] ?? '') === 'bms' ? $s['bms'] : null);
     } elseif (Hosxp::directForced()) {
         Hosxp::useDirect();
+    }
+    if ($_SERVER['REQUEST_METHOD'] !== 'GET' && !$readOnly && ($u['source'] ?? '') === 'bms') {
+        $why = HosxpDirect::foreignSession($s['bms']);
+        if ($why !== null) {
+            throw new ApiError('SESSION_DB_MISMATCH', 'บันทึกไม่ได้ ดูข้อมูลได้อย่างเดียว: ' . $why, 409);
+        }
     }
     return $u;
 }
@@ -139,6 +148,16 @@ route('GET', 'staff/me', function () {
         // อ่านฐานตรง: ไม่ส่ง bms_api ให้เบราว์เซอร์ หน้าเว็บจึงอ่านผ่าน API ของระบบตู้ (ฐานตรง) แทน /api/sql
         'hosxp_source' => Hosxp::source(), 'hosxp_db' => Hosxp::source() === 'direct' ? directDbName() : null,
         'bms' => $bms, 'bms_api' => Hosxp::source() === 'direct' ? null : Auth::bmsApi($s)]);
+});
+
+// BMS Session นี้บันทึกในเครื่องนี้ได้ไหม (หน้าเว็บถามหลังเปิดหน้าแรกเสร็จ เพื่อขึ้น "ดูอย่างเดียว" ที่แถบบน)
+route('GET', 'staff/session-check', function () {
+    staff();
+    $s = &staffSession();
+    HosxpDirect::recall($s);
+    $why = HosxpDirect::foreignSession($s['bms'] ?? null);
+    HosxpDirect::remember($s);
+    App::json(['can_save' => $why === null, 'note' => $why]);
 });
 
 /**
@@ -268,7 +287,7 @@ route('GET', 'staff/nhso-phr', function () {
 });
 
 route('POST', 'staff/nhso-phr/check', function () {
-    $u = staff();
+    $u = staff(true);
     set_time_limit(90); // ไม่ใช้ Package = ยิง สปสช. หลายชุดต่อกัน
     App::json(NhsoPhr::checkLogged(App::body(), (string)$u['username'], (string)($_SERVER['REMOTE_ADDR'] ?? '')));
 });
@@ -403,7 +422,7 @@ route('POST', 'staff/pkg-rules/(\d+)/end', function ($m) {
 });
 
 route('POST', 'staff/rules/preview', function () {
-    staff();
+    staff(true);
     $b = App::body();
     $cid = preg_replace('/\D/', '', App::str($b, 'cid'));
     $date = App::str($b, 'date', App::today());
@@ -667,7 +686,7 @@ route('GET', 'staff/api-log/(\d+)', function ($m) {
 });
 
 route('POST', 'staff/connection/test-read', function () {
-    staff();
+    staff(true);
     App::json(Hosxp::ping());
 });
 
@@ -802,7 +821,7 @@ route('GET', 'staff/pre-visits/(\d+)', function ($m) {
 
 // จอง / ส่ง / ยกเลิก: เขียนฐาน hosxp_direct (เฉพาะ write_test_databases) อ่านผู้ป่วย/Package จากฐานเดียวกัน
 route('POST', 'staff/pre-visits/lookup', function () {
-    staff();
+    staff(true);
     App::json(PreVisit::lookup(App::body()));
 });
 

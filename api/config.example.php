@@ -49,8 +49,8 @@ return [
     'kiosk_session_minutes' => 10,
 
     // BMS Session: เจ้าหน้าที่เปิดหน้าจาก HOSxP (?bms-session-id=...) แล้วหน้าเจ้าหน้าที่อ่าน HOSxP ผ่าน /api/sql
-    // (อ่านอย่างเดียว ตู้ยังอ่านฐานตรงตาม db) hospital_code = รหัส รพ. 5 หลักที่อนุญาต ว่าง = ปิดการล็อกอินแบบนี้
-    // ล็อกอินครั้งแรกแล้วระบบจะบอกรหัสของ session ให้คัดลอกมาใส่
+    // (อ่านอย่างเดียว ตู้ยังอ่านฐานตรงตาม db) hospital_code ว่าง = เข้าได้ทุกรหัสสถานพยาบาล
+    // ถ้าจะจำกัด ใส่รหัส 5 หลัก หลายแห่งคั่นด้วยจุลภาค เช่น '99999,12345'
     'bms_session' => [
         'hospital_code' => '',
         'paste_url' => 'https://hosxp.net/phapi/PasteJSON',
@@ -61,7 +61,7 @@ return [
     // ฐาน HOSxP ตรง สำหรับ "ทดสอบ" บันทึกนัดลง oapp (แท็บการเชื่อมต่อในหน้าเจ้าหน้าที่) driver = mysql หรือ pgsql
     // write_test_databases = ชื่อฐานที่ยอมให้เขียน (ตรวจกับชื่อฐานจริงก่อนเขียนทุกครั้ง) ห้ามใส่ฐาน HOSxP ที่ใช้งานจริง
     // 'bms' = หน้าเจ้าหน้าที่อ่าน HOSxP ผ่าน BMS Session เท่านั้น · เปิด Slot / แก้ Package เขียนทาง hosxp_direct เมื่อเป็นฐานเดียวกับ session
-    //         (ตู้และ REST API ไม่มี session จึงอ่าน hosxp_direct) ต้องตั้ง bms_session.hospital_code ด้วย
+    //         (ตู้และ REST API ไม่มี session จึงอ่าน hosxp_direct)
     // 'direct' = หน้าเจ้าหน้าที่ ตู้ และ REST API อ่านตาราง HOSxP ทั้งหมดจาก hosxp_direct · '' = แบบเดิม
     // (ล็อกอินบัญชีระบบ = ฐาน db, ล็อกอิน BMS Session = เบราว์เซอร์อ่านผ่าน /api/sql)
     'hosxp_read' => '',

@@ -398,13 +398,25 @@
     st.claimFrom = st.claimFrom || iso(new Date(t.getFullYear(), t.getMonth(), 1));
     st.claimTo = st.claimTo || me.today;
     show(tab);
-    if (me.hosxp_source === 'bms') setTimeout(warm, 600);
+    if (me.bms) setTimeout(warm, 600);
   }
   /** รอหน้าแรกอ่านเสร็จก่อน แล้วอ่าน Slot นัดกับทะเบียนนัดไว้ให้ */
   function warm() {
     if (!me) return;
     if (tab === 'pkg' && !kept.has('hosxp:packages') || inflight.size) return void setTimeout(warm, 600);
-    readAhead([slotsPath(), RegistryTab.path(me, pd, iso)]);
+    checkSession();
+    if (me.hosxp_source === 'bms') readAhead([slotsPath(), RegistryTab.path(me, pd, iso)]);
+  }
+  /** BMS Session ที่เป็นคนละฐานกับเครื่องนี้: บอกที่แถบบนว่าดูได้อย่างเดียว (เซิร์ฟเวอร์เป็นตัวกันตอนบันทึก) */
+  async function checkSession() {
+    const who = me;
+    const r = await send('GET', 'staff/session-check').catch(function () { return null; });
+    if (!r || !r.ok || r.data.can_save || me !== who) return;
+    const el = document.createElement('span');
+    el.className = 'src view-only';
+    el.textContent = 'ดูอย่างเดียว · คนละฐานกับเครื่องนี้';
+    el.title = r.data.note;
+    $('#user').prepend(el);
   }
 
   $$('#tabs button').forEach(function (b) { b.addEventListener('click', function () { show(b.dataset.tab); }); });
